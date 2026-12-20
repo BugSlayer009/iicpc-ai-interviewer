@@ -2,3 +2,9 @@ __pycache__/
 *.pyc
 runs/
 .venv/
+.env
+.env.*
+!.env.example
+candidate-repos/
+.test-tmp/
+
