@@ -9,6 +9,7 @@ from threading import Timer
 from urllib.parse import urlparse
 
 from .copilot import Copilot
+from .github_public import public_repository_facts
 
 WEB_ROOT = Path(__file__).resolve().parent.parent / "web"
 MAX_BODY = 1_000_000
@@ -23,10 +24,12 @@ class InterviewServer(ThreadingHTTPServer):
         self.copilot = None
         self.session_files = None
         self.pending_question = False
+        self.github_facts = None
 
     def clear_session(self):
         self.copilot = None
         self.pending_question = False
+        self.github_facts = None
         if self.session_files:
             self.session_files.cleanup()
             self.session_files = None
@@ -125,6 +128,7 @@ class Handler(BaseHTTPRequestHandler):
         repo_name = str(payload.get("repo_name", "")).strip()
         repo_path = str(payload.get("repo_path", "")).strip()
         repo_url = str(payload.get("repo_url", "")).strip()
+        github_login = str(payload.get("github_login", "")).strip()
         if not resume_text or not job_text or not repo_name or not repo_path:
             raise ValueError("Resume, job description, repository name, and local repository path are required")
         if not os.path.isdir(repo_path):
@@ -148,7 +152,9 @@ class Handler(BaseHTTPRequestHandler):
         self.server.clear_session()
         self.server.session_files = files
         self.server.copilot = copilot
-        return {"brief": brief, "suggestion": copilot.suggest()}
+        self.server.github_facts = public_repository_facts(repo_url, github_login) if repo_url else {
+            "available": False, "reason": "No public GitHub repository URL was supplied."}
+        return {"brief": brief, "suggestion": copilot.suggest(), "github": self.server.github_facts}
 
 
 def serve(host="127.0.0.1", port=8765):
