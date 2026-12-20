@@ -49,6 +49,12 @@ function addTranscript(speaker, text) {
   return turn;
 }
 
+function clearTranscript() {
+  state.transcript = []; state.turns = 0;
+  $("turn-count").textContent = "0 turns";
+  $("transcript").innerHTML = '<div class="transcript-empty"><span>◌</span><b>Your conversation appears here</b><small>Choose the current speaker, then use the mic or type a turn below.</small></div>';
+}
+
 function renderBrief(brief) {
   const name = brief.projects?.[0]?.name || "Candidate";
   $("candidate-name").textContent = name;
@@ -100,6 +106,7 @@ $("setup-form").addEventListener("submit", async (event) => {
       repo_name: $("repo-name").value, repo_path: $("repo-path").value,
       repo_url: $("repo-url").value
     });
+    clearTranscript(); state.pending = false;
     renderBrief(result.brief); updateSuggestion(result.suggestion); setLive(true);
     toast("Evidence brief ready. Check the source notes as you interview.");
   } catch (error) { toast(error.message); }
@@ -145,7 +152,7 @@ $("refresh-notes").addEventListener("click", async () => {
 
 $("end-session").addEventListener("click", async () => {
   stopMic();
-  try { await api("stop"); setLive(false); state.pending = false; state.transcript = []; toast("Session ended. The local session files were removed."); }
+  try { await api("stop"); setLive(false); state.pending = false; clearTranscript(); toast("Session ended. The local session files were removed."); }
   catch (error) { toast(error.message); }
 });
 
