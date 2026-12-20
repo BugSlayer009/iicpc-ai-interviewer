@@ -1,6 +1,8 @@
 """Extract compact, quoted build/run diagnostics from harness-provided logs."""
 import re
 
+from .cite import keep
+
 _ERROR = re.compile(r"(error:|fatal:|traceback|exception|failed|cannot find|no such file|undefined reference|not found)", re.I)
 
 
@@ -27,3 +29,4 @@ def diagnose(repo, result, cite):
     return {"status": status, "build_command": result.get("build_command", ""),
             "run_exit_code": result.get("run_exit_code"), "diagnostics": excerpts,
             "evidence": [e for e in (cite.build(repo, q) for q in excerpts) if e] or keep(cite.build_first(repo))}
+
