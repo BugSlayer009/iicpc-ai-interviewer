@@ -42,20 +42,20 @@ flowchart TD
   end
 
   subgraph PREP[2 · Prepare the brief]
-    RP[resume.py<br/>projects, bullets, dates, links]
-    JP[jd.py<br/>must-have and preferred requirements]
-    RF[repofacts.py<br/>history, authors, blame]
-    PV[provenance.py<br/>credits, course markers, AI-directed text]
-    CL[claims.py<br/>tracked-text overlap]
-    BL[buildlog.py<br/>bounded log diagnostics]
-    CITE[Cite<br/>verify evidence against its source]
+    RP["resume.py<br>projects, bullets, dates, links"]
+    JP["jd.py<br>must-have and preferred requirements"]
+    RF["repofacts.py<br>history, authors, blame"]
+    PV["provenance.py<br>credits, course markers, AI-directed text"]
+    CL["claims.py<br>tracked-text overlap"]
+    BL["buildlog.py<br>bounded log diagnostics"]
+    CITE["Cite<br>verify evidence against its source"]
   end
 
   subgraph INTERVIEW[3 · Run the interview]
     BRIEF[Evidence brief]
     S[suggest()]
-    A[asked()<br/>store exact question]
-    REC[record()<br/>provisional answer signal]
+    A["asked()<br>store exact question"]
+    REC["record()<br>provisional answer signal"]
     N[notes()]
     REP[report()]
   end
@@ -80,7 +80,7 @@ flowchart TD
   CL -->|code citation| CITE
   BL -->|log citation| CITE
   CITE --> BRIEF
-  REP --> RANK[rank()<br/>compare evidence-backed report fields]
+  REP --> RANK["rank()<br>compare evidence-backed report fields"]
 ```
 
 <p align="center"><img src="assets/architecture.svg" alt="Architecture of the local evidence-grounded interviewer" width="920"></p>
@@ -238,3 +238,4 @@ The goal is a clear, inspectable starting point: every supported statement shoul
 ---
 
 <div align="center"><sub>Built for the IICPC Winter AI Hackathon · Evidence stays close to every conclusion</sub></div>
+
