@@ -48,7 +48,10 @@ flowchart LR
 | `Dockerfile` | pinned base image (same as the kit's example), git installed |
 | `tests/` | 39 unit tests (`python3 -m unittest discover -s tests -t .`) |
 | `tools/run_all.sh` | runs the real harness on all six candidates in both modes, repro, and ranking |
-| `docs/` | empty logs for YOU to fill as you work (decision log, research log) |
+| `assets/` | architecture and interview flow figures, plus a small animated SVG |
+| `templates/` | project brief, interview session, and decision record templates |
+| `.github/ISSUE_TEMPLATE/` | bug report and feature request forms |
+| `docs/` | architecture and latency notes; candidate-authored research and solution files are kept separate |
 
 ## Run it
 
