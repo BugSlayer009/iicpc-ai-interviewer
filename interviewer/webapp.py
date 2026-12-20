@@ -1,0 +1,163 @@
+"""Loopback-only HTTP adapter for the live interview room MVP."""
+import json
+import os
+import tempfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+from .copilot import Copilot
+
+WEB_ROOT = Path(__file__).resolve().parent.parent / "web"
+MAX_BODY = 1_000_000
+
+
+class InterviewServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def __init__(self, address):
+        super().__init__(address, Handler)
+        self.copilot = None
+        self.session_files = None
+        self.pending_question = False
+
+    def clear_session(self):
+        self.copilot = None
+        self.pending_question = False
+        if self.session_files:
+            self.session_files.cleanup()
+            self.session_files = None
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "IICPCInterviewRoom/0.1"
+
+    def log_message(self, _format, *args):
+        pass
+
+    def send_json(self, status, value):
+        data = json.dumps(value, ensure_ascii=True).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def read_json(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        if length < 0 or length > MAX_BODY:
+            raise ValueError("Request is too large")
+        value = json.loads(self.rfile.read(length).decode("utf-8"))
+        if not isinstance(value, dict):
+            raise ValueError("Expected a JSON object")
+        return value
+
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path == "/api/status":
+            self.send_json(200, {"active": self.server.copilot is not None})
+            return
+        if path not in ("/", "/index.html", "/app.js", "/styles.css"):
+            self.send_error(404)
+            return
+        filename = "index.html" if path == "/" else path.lstrip("/")
+        target = (WEB_ROOT / filename).resolve()
+        if target.parent != WEB_ROOT.resolve() or not target.is_file():
+            self.send_error(404)
+            return
+        content_type = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+                        ".css": "text/css; charset=utf-8"}.get(target.suffix, "application/octet-stream")
+        data = target.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_POST(self):
+        try:
+            payload = self.read_json()
+            result = self.dispatch(urlparse(self.path).path, payload)
+            self.send_json(200, result)
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            self.send_json(400, {"error": str(exc)})
+        except RuntimeError as exc:
+            self.send_json(409, {"error": str(exc)})
+
+    def dispatch(self, path, payload):
+        if path == "/api/start":
+            return self.start_session(payload)
+        copilot = self.server.copilot
+        if path == "/api/stop":
+            self.server.clear_session()
+            return {"stopped": True}
+        if copilot is None:
+            raise RuntimeError("Start an interview before sending turns")
+        if path == "/api/suggest":
+            return copilot.suggest()
+        if path == "/api/asked":
+            question = str(payload.get("question", "")).strip()
+            if not question:
+                raise ValueError("Question cannot be empty")
+            self.server.pending_question = True
+            copilot.asked(question)
+            return {"saved": True}
+        if path == "/api/record":
+            answer = str(payload.get("answer", "")).strip()
+            if not self.server.pending_question:
+                raise RuntimeError("Record a question before its answer")
+            self.server.pending_question = False
+            return copilot.record(answer)
+        if path == "/api/notes":
+            return copilot.notes()
+        if path == "/api/report":
+            return copilot.report()
+        raise ValueError("Unknown API route")
+
+    def start_session(self, payload):
+        resume_text = str(payload.get("resume", "")).strip()
+        job_text = str(payload.get("job", "")).strip()
+        repo_name = str(payload.get("repo_name", "")).strip()
+        repo_path = str(payload.get("repo_path", "")).strip()
+        repo_url = str(payload.get("repo_url", "")).strip()
+        if not resume_text or not job_text or not repo_name or not repo_path:
+            raise ValueError("Resume, job description, repository name, and local repository path are required")
+        if not os.path.isdir(repo_path):
+            raise ValueError("The repository path is not an existing folder")
+        files = tempfile.TemporaryDirectory(prefix="iicpc-session-")
+        resume_path = os.path.join(files.name, "resume.txt")
+        job_path = os.path.join(files.name, "job.txt")
+        with open(resume_path, "w", encoding="utf-8") as handle:
+            handle.write(resume_text)
+        with open(job_path, "w", encoding="utf-8") as handle:
+            handle.write(job_text)
+        copilot = Copilot()
+        brief = copilot.start(
+            resume={"text_path": resume_path},
+            repos=[{"name": repo_name, "url": repo_url or None, "path": repo_path}],
+            job_description={"path": job_path}, build_results=[], mode="copilot")
+        self.server.clear_session()
+        self.server.session_files = files
+        self.server.copilot = copilot
+        return {"brief": brief, "suggestion": copilot.suggest()}
+
+
+def serve(host="127.0.0.1", port=8765):
+    server = InterviewServer((host, port))
+    print("IICPC Interview Room: http://%s:%d" % (host, port))
+    print("Local server; close this window to stop it. Mic transcription depends on browser settings.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.clear_session()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    serve()
+
