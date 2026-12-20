@@ -55,6 +55,16 @@ class BaselineTest(unittest.TestCase):
         self.assertEqual([j["level"] for j in report["job_fit"]], [None, None])
         self.assertEqual(c.notes()["verified"], [])
 
+    def test_report_discloses_each_runtime_heuristic(self):
+        c = Copilot()
+        c.start(**make_start())
+        rows = {item["name"]: item for item in c.report()["heuristics"]}
+        self.assertEqual(set(rows), {"Answer detail rubric", "Claim text overlap",
+                                     "Bulk commit concentration", "Resume-period timing",
+                                     "Harness ranking points"})
+        self.assertIn("3 or more", rows["Claim text overlap"]["threshold"])
+        self.assertTrue(all(item["source"] for item in rows.values()))
+
     def test_full_interview_flow_and_stop_after_the_planned_questions(self):
         c = Copilot()
         c.start(**make_start("ai_only"))
@@ -95,3 +105,4 @@ class BaselineTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
