@@ -10,7 +10,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/" aria-label="IICPC Interview Room home"><span class="brand-mark">i</span><span>IICPC <b>INTERVIEW ROOM</b></span></a>
-    <div class="top-status"><span class="status-dot"></span><span id="session-status">SESSION NOT STARTED</span></div>
+    <div class="top-status"><span class="status-dot"></span><span id="session-status">SESSION NOT STARTED</span><span id="session-clock" class="count-pill hidden">30:00</span><button id="pause-session" class="button button-quiet hidden" type="button">Pause timer</button></div>
     <button id="end-session" class="button button-quiet" disabled>End session</button>
   </header>
 
@@ -26,6 +26,10 @@
       <div class="section-heading"><div><span class="step-tag">01 / PREPARE</span><h2>Candidate evidence</h2></div><p>Use a local repository clone so project files stay on this computer.</p></div>
       <form id="setup-form">
         <div class="setup-grid">
+          <label class="field">Candidate identifier <span class="optional">optional · name or private label</span><input id="candidate-id" maxlength="100" placeholder="Candidate 01"></label>
+          <label class="field">Interview mode<select id="interview-mode"><option value="copilot">Human-led · interviewer controls questions</option><option value="ai_only">AI-guided · candidate answers planned questions</option></select></label>
+          <label class="field">Interview focus<select id="interview-focus"><option value="project">Project-based technical</option><option value="software_engineering">Software engineering</option><option value="backend">Backend engineering</option><option value="frontend">Frontend engineering</option><option value="system_design">System design</option><option value="data_structures">Data structures and algorithms</option><option value="computer_science">Computer science fundamentals</option><option value="database">Database engineering</option><option value="machine_learning">Machine learning</option><option value="custom">Custom role focus</option></select></label>
+          <label class="field">Planned duration<select id="interview-duration"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></label>
           <label class="field field-wide">Resume text<textarea id="resume" rows="7" placeholder="Paste resume text, including project bullets and public profile links…" required></textarea></label>
           <label class="field field-wide">Job description<textarea id="job" rows="7" placeholder="Paste the role and its requirements…" required></textarea></label>
           <label class="field">Repository name<input id="repo-name" placeholder="my-project" required></label>
@@ -61,9 +65,10 @@
       </div>
 
       <aside class="workspace-side">
-        <section class="panel candidate-card"><div class="candidate-avatar" id="avatar">C</div><div><span class="step-tag">CANDIDATE</span><h2 id="candidate-name">Candidate</h2><p id="candidate-summary">Evidence brief is ready for review</p></div></section>
+        <section class="panel candidate-card"><div class="candidate-avatar" id="avatar">C</div><div><span class="step-tag">CANDIDATE · <b id="session-focus">PROJECT</b></span><h2 id="candidate-name">Candidate</h2><p id="candidate-summary">Evidence brief is ready for review</p></div></section>
         <section class="panel github-panel"><div class="panel-header"><div><span class="step-tag">PUBLIC SOURCE · GITHUB API</span><h2>Repository context</h2></div><a id="github-source" class="source-link hidden" href="#" target="_blank" rel="noopener noreferrer">Source ↗</a></div><div id="github-facts" class="github-facts"><p>GitHub facts appear here when a public repository URL is supplied.</p></div><p class="github-caveat">Stars are popularity context. A matching contributor login does not verify identity or ownership.</p></section>
         <section class="panel evidence-panel"><div class="panel-header"><div><span class="step-tag">03 / VERIFY</span><h2>Evidence desk</h2></div><button id="refresh-notes" class="icon-button" title="Refresh notes">↻</button></div><div id="evidence-summary" class="evidence-summary"></div><div id="claims-list" class="claims-list"></div><div class="evidence-footnote"><span>i</span> “Unverified” means the available source did not establish the claim. It does not mean the claim is false.</div></section>
+        <section class="panel interviewer-notes"><div class="panel-header"><div><span class="step-tag">PRIVATE · INTERVIEWER ONLY</span><h2>Working notes</h2></div><span id="notes-saved" class="speech-state">Saved locally</span></div><textarea id="private-notes" rows="5" maxlength="10000" placeholder="Capture observations or follow-up topics. These notes are saved only in this local server session."></textarea><button id="save-notes" class="button button-small" type="button">Save notes</button></section>
         <section class="panel quick-report"><div class="panel-header"><div><span class="step-tag">04 / WRAP UP</span><h2>Session report</h2></div></div><p>Keep the questions, answer signals, and cited evidence together for the interviewer’s review.</p><button id="view-report" class="button button-outline">Review report <span>↗</span></button></section>
       </aside>
     </section>
