@@ -178,13 +178,13 @@ Requirements: Python 3.9+ and Git. No third-party Python packages are needed.
 
 ### Open the live interview room MVP
 
-Start the local server from the repository root:
+On Windows, double-click **`Open Interview Room.bat`** in this project folder. It starts the local server and opens your browser automatically. If you prefer PowerShell, run:
 
 ```bash
 python -m interviewer.webapp
 ```
 
-Open `http://127.0.0.1:8765`. Paste the resume and job description, enter a checked-out repository folder, and prepare the interview. The room uses the existing deterministic copilot to show claim text matches, repository facts, question suggestions, answer citations, notes, and a downloadable report.
+The room tries ports 8765 through 8770 and prints the selected address. Paste the resume and job description, enter a checked-out repository folder, and prepare the interview. It uses the existing deterministic copilot to show claim text matches, repository facts, question suggestions, answer citations, notes, and a downloadable report.
 
 The server listens on loopback and temporarily writes the supplied resume and job text while the session is active; ending the session removes those files. Transcript entries stay in the browser unless the interviewer downloads the report. Microphone transcription depends on browser support. If on-device recognition is unavailable, the UI requires an explicit opt-in before using the browser's online speech service. Typed transcript entry is always available. Speaker selection is manual; automatic speaker separation is not built yet.
 
