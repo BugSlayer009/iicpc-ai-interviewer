@@ -7,7 +7,7 @@ Give an interviewer a quiet evidence assistant beside the conversation. Keep the
 ## Build stages
 
 1. **Live room shell (in progress).** Local browser UI, candidate/resume/job/repository setup, explicit speaker selection, typed transcript, optional browser speech recognition with a consent disclosure, question suggestions from the existing copilot, citations, and report export.
-2. **Source-backed candidate profile.** Normalize resume claims into a matrix and attach source URLs. Read public GitHub repository metadata from official endpoints when a candidate supplies a repository URL: stars and forks are repository popularity/context signals, while commits and authorship need separate, carefully worded evidence. Preserve fetch date and source URL. A public profile or link alone does not prove that the candidate controls the account.
+2. **Source-backed candidate profile (in progress).** The live room reads public GitHub repository metadata and contributor stats from the official API when a candidate supplies a repository URL. The display includes stars, forks, watchers, open issues + pull requests, recent push date, contributor totals, and an optional login count. Stars and forks are popularity/context signals, while commits and authorship need separate, carefully worded evidence. Preserve fetch date and source URL. A public profile or link alone does not prove that the candidate controls the account. LinkedIn is not fetched.
 3. **Claim review.** Split each resume statement into checkable claims. Show `text match`, `not found in supplied sources`, or `conflicting evidence`, with quotations and links. Keep those states distinct; absence of a source never proves a false claim.
 4. **Question support.** Suggest project-specific and job-related technical, ownership, trade-off, debugging, and situational questions. A leadership question can explore a concrete past or hypothetical situation; the assistant must not infer a stable leadership trait from a short answer.
 5. **Interviewer report.** Organize transcript excerpts, source citations, unanswered claims, and interviewer notes into a concise report. No candidate ranking or automatic hire/reject recommendation.
@@ -16,11 +16,12 @@ Give an interviewer a quiet evidence assistant beside the conversation. Keep the
 ## What the first slice does
 
 - Reads the pasted resume and job description and one local Git checkout through the existing `Copilot` class.
+- Reads one public GitHub repository metadata record and its contributor statistics when the candidate supplied a repository URL and network access is available.
 - Captures each transcript segment after the interviewer selects `Interviewer` or `Candidate`.
 - Saves the actual question and candidate response to the copilot and surfaces its existing citations and notes.
 - Exports the current report and the browser's transcript as JSON when the interviewer asks.
 
-It does not yet diarize speakers, stream audio into the Python process, query GitHub or LinkedIn, estimate job performance, or decide whether a candidate is truthful. Browser speech recognition is optional: browser support and processing location vary, so the UI explains the online-service opt-in and offers typed entry.
+It does not yet diarize speakers, stream audio into the Python process, query LinkedIn, estimate job performance, or decide whether a candidate is truthful. Browser speech recognition is optional: browser support and processing location vary, so the UI explains the online-service opt-in and offers typed entry.
 
 ## Integration and evidence rules
 
