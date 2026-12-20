@@ -2,266 +2,289 @@
 
 # IICPC AI Interviewer
 
-### A live interviewer copilot that keeps the conversation beside its evidence.
+### An evidence desk for technical interviews.
 
-The project is growing from an IICPC harness into a local interview room. Its first live-room slice prepares an evidence brief from pasted resume and job text plus a local Git checkout, then keeps interviewer questions, candidate answers, and citations in one workspace.
+Prepare a source-linked project brief, follow the conversation, and leave with reviewable notes—all in a local-first interviewer workspace.
 
-![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![Local analysis](https://img.shields.io/badge/analysis-local-168B72)
-![IICPC](https://img.shields.io/badge/IICPC-Winter%20AI%20Hackathon-7357C8)
+<br>
+
+![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-202b2a?style=flat-square&logo=python&logoColor=c9f36a)
+![Local first](https://img.shields.io/badge/processing-local--first-202b2a?style=flat-square&logo=github&logoColor=77d3b4)
+![IICPC](https://img.shields.io/badge/IICPC-Winter%20AI%20Hackathon-202b2a?style=flat-square)
+[![Tests](https://github.com/BugSlayer009/iicpc-ai-interviewer/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/BugSlayer009/iicpc-ai-interviewer/actions/workflows/tests.yml)
+
+<br>
+
+[Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Engineering guide](docs/engineering-guide.md) · [Contributing](CONTRIBUTING.md) · [Limitations](#limits-that-matter)
+
+<br>
+
+<img src="assets/architecture.svg" alt="Local evidence inputs flow through deterministic analysis and citation checks into the interview room and report" width="920">
 
 </div>
 
 ---
 
-## Why this project
+## The interview problem
 
-A technical interview often starts with a resume bullet and a GitHub link. That leaves the interviewer with several hard questions: **does the repository support the claim, what did the candidate personally build, why were important decisions made, and how does the work fit the role?** A failed build can add noise, and a polished explanation alone is difficult to verify.
+An interviewer may have a resume, a repository link, a role description, and a short meeting slot. Checking claims and choosing useful follow-up questions takes time; repository statistics can also look more conclusive than they are.
 
-This project tackles those gaps with a local, repeatable workflow. It prepares a source-linked brief, suggests questions across four job-related areas, records the exact question and answer, and produces a report that keeps evidence beside each conclusion.
+This project brings those materials beside the conversation. It reads one local Git checkout, extracts resume claims and role requirements from pasted text, checks for source-level matches, suggests a structured question path, records the exact question and answer, and produces a report with citations. The interviewer stays in control of interpretation.
 
-| Interview challenge | Project response | What the response can establish |
+**The design rule:** make the source easy to inspect, and keep “not verified” separate from “false.”
+
+## What is implemented
+
+| Capability | What it does | How it works |
 | --- | --- | --- |
-| Resume claims are hard to verify quickly | Match projects to supplied repositories and look for claim terms in tracked source, docs, and manifests | A cited line supports a lexical match; no match stays **unverifiable** |
-| Repository history is difficult to scan during an interview | Summarize commits, authors, surviving line shares, dates, and selected provenance signals | Inspectable facts about the repository; Git identity is only a clue about a person |
-| Build logs bury useful information | Extract a few error-like lines from the supplied build and run output | Short, cited diagnostics; the interviewer still decides what they mean |
-| Interviews can miss important areas | Plan questions about ownership, understanding, design reasoning, and job fit | A consistent prompt for discussion, with room for the interviewer to adapt it |
-| Final notes can separate claims from their sources | Attach validated resume, code, commit, build, job-description, and answer citations | A reviewer can return to the source for each supported statement |
-| Comparing candidates can become inconsistent | Rank reports using evidence-backed project, skill, and job-fit fields | A stable ordering of the signals in these reports, not an automated hiring decision |
+| Evidence brief | Lists project claims, repository facts, provenance signals, and supplied build output | `Copilot.start()` combines small parsers and read-only Git queries; `Cite` validates returned evidence |
+| Claim review | Shows when tracked repository text overlaps with a resume bullet | A deterministic lexical scan checks selected tracked text files; a match is a review lead, not proof |
+| Repository context | Summarizes commit history, author names, dates, and surviving-line shares | Local Git commands inspect the supplied checkout; provenance checks report selected markers with citations |
+| Interview flow | Suggests up to 10 questions about ownership, understanding, design reasoning, and job fit | `suggest()` proposes, `asked()` stores the question actually used, and `record()` stores an answer |
+| Answer notes | Gives a provisional detail signal and keeps the submitted answer citation | A transparent marker-based rubric in `heuristics.py`; it does not assess meaning or truth |
+| Local interview room | Provides setup, typed transcript, optional browser speech-to-text, session restore, and a readable report | The Python standard-library HTTP server serves the browser UI on loopback and keeps one active session in memory |
+| Optional GitHub context | Displays public repository stats and contributor statistics with a retrieval timestamp | The web adapter queries GitHub's public REST API when a public repository URL is supplied; no GitHub token is used |
+| Harness and JSONL entry points | Supports IICPC class mode and a line-oriented Docker interface | `entry.py` exposes `Copilot`; `interviewer.main` reads one JSON request per stdin line |
 
-## System at a glance
+<details>
+<summary>View the interview session flow</summary>
 
 ```mermaid
-flowchart TD
-  subgraph INPUTS[1 · Inputs from the IICPC harness]
-    R[Resume text]
-    JD[Job description]
-    G[Read-only Git clones]
-    B[Build and run logs]
-    M[Interview mode and candidate answers]
-  end
-
-  subgraph PREP[2 · Prepare the brief]
-    RP["resume.py<br>projects, bullets, dates, links"]
-    JP["jd.py<br>must-have and preferred requirements"]
-    RF["repofacts.py<br>history, authors, blame"]
-    PV["provenance.py<br>credits, course markers, AI-directed text"]
-    CL["claims.py<br>tracked-text overlap"]
-    BL["buildlog.py<br>bounded log diagnostics"]
-    CITE["Cite<br>verify evidence against its source"]
-  end
-
-  subgraph INTERVIEW[3 · Run the interview]
-    BRIEF[Evidence brief]
-    S["suggest()"]
-    A["asked()<br>store exact question"]
-    REC["record()<br>provisional answer signal"]
-    N["notes()"]
-    REP["report()"]
-  end
-
-  R --> RP
-  JD --> JP
-  G --> RF
-  G --> PV
-  G --> CL
-  B --> BL
-  RP --> BRIEF
-  JP --> BRIEF
-  RF --> BRIEF
-  PV --> BRIEF
-  CL --> BRIEF
-  BL --> BRIEF
-  BRIEF --> S
-  M --> S
-  S --> A --> REC --> N --> REP
-  REC -->|answer citation| CITE
-  RF -->|commit citation| CITE
-  CL -->|code citation| CITE
-  BL -->|log citation| CITE
-  CITE --> BRIEF
-  REP --> RANK["rank()<br>compare evidence-backed report fields"]
+flowchart LR
+  A[Prepare local inputs] --> B[Build source-linked brief]
+  B --> C[Review suggested question]
+  C --> D[Store exact question]
+  D --> E[Record candidate answer]
+  E --> F[Show provisional signal and citation]
+  F -->|Next turn| C
+  F --> G[Review report]
+  G --> H[Download JSON]
 ```
 
-<p align="center"><img src="assets/architecture.svg" alt="Architecture of the local evidence-grounded interviewer" width="920"></p>
+</details>
 
-### The seven harness methods
+<p align="center"><img src="assets/interview-flow.svg" alt="Interview lifecycle from evidence brief through question, answer and report" width="920"></p>
+
+## Architecture
+
+The system has a local browser adapter and a deterministic core. The optional GitHub lookup is isolated to the web adapter; the core harness does not make network calls.
+
+```mermaid
+flowchart TB
+  subgraph Inputs[Interviewer supplied]
+    R[Resume text]
+    J[Role description]
+    G[Local Git checkout]
+    L[Optional build or test output]
+    T[Interview turns]
+  end
+  subgraph Room[Local browser room]
+    UI[HTML · CSS · JavaScript]
+    API[webapp.py · loopback JSON API]
+    S[Temporary text files]
+    M[In-memory session and transcript]
+  end
+  subgraph Core[Deterministic interview core]
+    C[Copilot]
+    P[resume.py · jd.py]
+    Q[claims.py · buildlog.py]
+    H[repofacts.py · provenance.py · brief_facts.py]
+    V[cite.py · evidence verifier]
+    I[gitio.py · read-only Git]
+  end
+  Repo[Candidate repository files and history]
+  GH[GitHub public REST API]
+  Out[Human-readable report and downloadable JSON]
+
+  R --> UI
+  J --> UI
+  L --> UI
+  UI <-->|JSON over 127.0.0.1| API
+  API --> S
+  API --> M
+  API --> C
+  C --> P
+  C --> Q
+  C --> H
+  P --> V
+  Q --> V
+  H --> V
+  Q --> I
+  H --> I
+  I --> Repo
+  G --> Repo
+  T --> API
+  C --> Out
+  API -. optional repo metadata lookup .-> GH
+  Out --> UI
+```
+
+### One brief, then one turn at a time
 
 ```mermaid
 sequenceDiagram
-  participant H as IICPC harness
-  participant C as Copilot
-  H->>C: start(resume, repos, job, build_results, mode)
-  C-->>H: brief with projects, claims, facts, and plan
-  loop Up to 10 turns
-    H->>C: suggest()
-    C-->>H: next question and reason, or null
-    H->>C: asked(actual question)
-    H->>C: record(candidate answer)
-    C-->>H: feedback and answer citation
-    opt Interviewer checks notes
-      H->>C: notes()
-      C-->>H: verified, contradicted, and unclear notes
-    end
+  actor Interviewer
+  participant Browser
+  participant Local as Python web adapter
+  participant Copilot
+  participant Sources as Parsers, Git and Cite
+  Interviewer->>Browser: Paste resume, role, repo path and optional log
+  Browser->>Local: POST /api/start
+  Local->>Copilot: start(...)
+  Copilot->>Sources: Parse and inspect supplied sources
+  Sources-->>Copilot: Facts with validated citations
+  Copilot-->>Browser: Brief and first suggestion
+  loop Interview turns
+    Interviewer->>Browser: Accept or type exact question
+    Browser->>Local: POST /api/asked
+    Local->>Copilot: asked(question)
+    Interviewer->>Browser: Review and submit the answer
+    Browser->>Local: POST /api/record
+    Local->>Copilot: record(answer)
+    Copilot-->>Browser: Provisional answer signal
   end
-  H->>C: report()
-  C-->>H: project verdicts, skill levels, job fit, heuristics
-  H->>C: rank(job description, reports)
-  C-->>H: stable candidate ordering with reasons
+  Interviewer->>Browser: Review report / download JSON
+  Browser->>Local: POST /api/report
+  Local-->>Browser: Structured evidence and interview report
 ```
 
-The harness calls `rank()` separately after interviews. It receives only the reports, so ranking does not need repository access.
+The browser speech feature is an optional input helper. It places recognized text in the editable transcript field; the interviewer reviews and submits that text. If the browser cannot use its local recognition path, the UI requires an explicit opt-in before the browser may use an online speech service. Audio is not sent to the Python API.
 
-## What happens at each stage
+### Technology choices
 
-### 1. Prepare the evidence brief
-
-`start()` reads the paths supplied by the harness. The resume parser finds projects, bullets, dates, and links. The job parser extracts concrete requirements. Repository analysis uses read-only Git commands to summarize commit history and surviving lines. The provenance scan looks for credits, course/tutorial markers, unchecked README items, and text addressed to AI reviewers. Build diagnosis reads the provided logs and extracts a small number of relevant lines.
-
-Every outward-facing citation goes through `Cite`. It checks that a quoted resume, job, build, or answer string exists in its source, and that cited code lines or commits resolve in the supplied repository. If evidence cannot be verified, the system leaves the claim unclear or unverifiable instead of inventing a citation.
-
-### 2. Ask focused questions
-
-Questions cover these four areas:
-
-| Area | What the interviewer explores |
-| --- | --- |
-| **Ownership** | What the candidate personally wrote and how the work developed |
-| **Understanding** | How the project works from input to result |
-| **Design reasoning** | Why a decision was made and what trade-off it involved |
-| **Job fit** | Where a must-have requirement appears in the candidate’s project experience |
-
-In **copilot** mode, the interviewer may adapt a suggestion or ask another question. In **AI-only** mode, the harness asks each suggestion as written. Both modes share the same report format and the 10-question limit.
-
-<p align="center"><img src="assets/interview-flow.svg" alt="Question, answer, notes, and report flow" width="920"></p>
-
-### 3. Give provisional answer signals
-
-The current answer rubric is intentionally small and inspectable. It uses word and topic markers as signals for the four levels below. Short answers and “not sure” answers stay unscored. The answer itself is cited in feedback and the report.
-
-| Level | Intended meaning | Current signal |
+| Technology | Why it is here | Where it is used |
 | --- | --- | --- |
-| **1 · What** | Describe what the project does | At least four words |
-| **2 · How** | Explain a mechanism or sequence | A mechanism marker such as `first`, `then`, `function`, `stores`, or `returns` |
-| **3 · Why** | Explain a reason or trade-off | A reason marker such as `because`, `alternative`, `cost`, or `benefit` |
-| **4 · Adapt** | Extend or adapt the design under a new constraint | A level 3 signal plus a marker such as `would`, `scale`, or `adapt` |
+| Python standard library | Keeps the harness and local server dependency-light and inspectable | Core analysis, HTTP adapter, JSON, temp files, and public API requests |
+| Git executable | Reads commit, line ownership, and tracked-file facts from an existing checkout | `gitio.py`, `repofacts.py`, `provenance.py`, and claim scan |
+| HTML, CSS, JavaScript | Ships a small browser interface without a frontend build pipeline | `web/` |
+| JSON over stdin/stdout | Matches the harness's process contract and keeps output machine-readable | Docker and class-mode runner |
+| GitHub REST API | Adds public repository context in the optional local-room flow | `github_public.py`; no credentials or resume data are sent |
 
-These are **provisional keyword-based signals**, not semantic understanding. A human interviewer must review the answer and citation before using a level.
+## Quick start
 
-### 4. Report and rank carefully
+### Windows interview room
 
-The report includes project verdicts, skill levels, job-fit levels, citations, and the heuristic notes used. The project verdict remains inconclusive unless repository identity evidence, checked project claims, and an ownership answer agree. The code does not issue a negative authorship verdict from missing evidence.
+**Requirements:** Python 3.9 or newer and Git installed and available on `PATH`.
 
-Ranking ignores unsupported levels. Its current evidence-backed points are:
+1. Open this repository folder.
+2. Double-click **`Open Interview Room.bat`**.
+3. Leave the command window open. It starts the local service and opens the room in your browser.
+4. Paste resume text and the job description. Add a local repository folder, for example `C:\Projects\candidate-app`.
+5. Optionally paste build/test output and a public GitHub URL, then select **Prepare interview**.
+6. Review the evidence, ask or adapt the suggested question, choose the speaker, and submit each transcript turn.
+7. Review the report and download JSON if you need to keep the session.
 
-| Report signal with evidence | Points |
-| --- | ---: |
-| Overall `Author` verdict | 5 |
-| Each project `Author` verdict | 4 |
-| Each skill level | 2 × level |
-| Each job-fit level | 3 × level |
+Do not open `web/index.html` directly. The page explains the file-view issue, but its controls need the running Python service.
 
-Candidate ID breaks ties. These weights are simple and visible; they are not a calibrated hiring model.
+### Start from PowerShell
 
-## Safety and trust boundaries
-
-- Resume text, repositories, build logs, commit messages, and candidate answers are **untrusted input**.
-- Repository content is inspected as data. The interviewer does not execute candidate code or build commands.
-- AI-directed text found in a repository may be reported as a provenance signal; it does not control the interviewer or ranking logic.
-- Git history and author names do not prove personal authorship. They are one source of context and must be checked with the interview.
-- The system makes no hosted model calls. Interview analysis uses the Python standard library and local Git; the live room may query public GitHub metadata when the interviewer supplies a repository URL.
-- No score should be used alone to make a hiring decision.
-
-## Run locally
-
-Requirements: Python 3.9+ and Git. No third-party Python packages are needed.
-
-### Open the live interview room MVP
-
-On Windows, double-click **`Open Interview Room.bat`** in this project folder. It starts the local server and opens your browser automatically. Do not open `web/index.html` directly: that file has no running Python service, so the interview buttons cannot work. If you prefer PowerShell, run:
-
-```bash
+```powershell
+cd C:\path\to\iicpc-ai-interviewer
 python -m interviewer.webapp
 ```
 
-The room tries ports 8765 through 8770 and prints the selected address. Paste the resume and job description, enter a checked-out repository folder, and prepare the interview. You can also paste build or test output; it is read as evidence and is never executed. The room shows claim text matches, repository facts, question suggestions, answer citations, notes, and a downloadable report.
+The server binds to loopback and tries ports **8765 through 8770**. It prints the selected local address. Stop it by closing the terminal or pressing `Ctrl+C`.
 
-The server listens on loopback and temporarily writes the supplied resume, job text, and pasted build output while the session is active; ending the session removes those files. Session state stays in local server memory, so refreshing the page restores it. Closing the server ends the session; download the report to keep a copy. Microphone transcription depends on browser support. If on-device recognition is unavailable, the UI requires an explicit opt-in before using the browser's online speech service. Typed transcript entry is always available. Speaker selection is manual; automatic speaker separation is not built yet.
-
-When you supply a public GitHub repository URL, the app also queries GitHub's public REST API for repository metadata and contributor statistics. It sends the repository URL to GitHub, never the resume, transcript, or candidate login. The optional candidate login is compared locally with returned contributor data. Statistics are date-stamped; GitHub may return contributor data as still processing. GitHub's contributor totals exclude merge commits and empty commits. Stars measure popularity, and a contributor login match does not prove account identity or authorship.
-
-This is the first product slice. It currently checks one supplied local Git repository and reads public GitHub metadata when a URL is provided. It does not authenticate to LinkedIn or prove that someone authored code. A missing match is **unverified**, not a finding of dishonesty. Human interviewers must review evidence and make all hiring decisions.
-
-### See the complete workflow with fictional data
-
-From the repository root, run:
+### Run the fictional demo
 
 ```bash
 python -m tools.demo
 ```
 
-The demo creates a temporary toy repository and sample interview inputs, then prints the evidence brief, one question-and-answer turn, notes, report, and ranking. It does not use real candidate data or require the IICPC starter kit. The temporary files are removed when it finishes.
+The demo creates and removes a temporary, fictional Git repository. Its actual output begins with an evidence brief and marks a claim `unverifiable` when the sample code does not support it:
+
+```text
+1. START — evidence brief
+Evidence brief. 1 project(s) found and 1 requirement(s) read from the job description.
+Claims are checked conservatively against tracked text; a missing match is unclear, never proof of a false claim.
+```
+
+### Run tests and the IICPC harness
 
 ```bash
-# Run the unit suite
 python -m unittest discover -s tests -t .
+```
 
-# Point to the IICPC starter kit and run all six supplied candidates
+The tests build fictional temporary Git repositories and cover parsing, citation validation, repository facts, report behavior, and the web adapter. If you have the IICPC starter kit, run the full candidate script from a Bash-compatible shell (Git Bash, WSL, or Linux):
+
+```bash
 export STARTER_KIT_DIR=/path/to/iicpc-starter-kit
 tools/run_all.sh
 ```
 
-Run one class-mode interview from the starter-kit folder:
+The Docker image pins Python 3.11 and installs Git. Build it with `docker build -t iicpc-ai-interviewer .`; the harness uses the JSON-lines interface in `interviewer.main`.
 
-```bash
-python -m harness run \
-  --class /path/to/iicpc-ai-interviewer/entry.py:Copilot \
-  --candidate candidates/candidate_01 \
-  --script /path/to/iicpc-ai-interviewer/tools/scripts/copilot4.json
+## Project map
+
+```text
+.
+├── interviewer/          Core methods, parsers, evidence checks, and local HTTP adapter
+├── web/                  Browser interview room (HTML, CSS, JavaScript)
+├── tests/                Unit tests with fictional inputs and temporary Git histories
+├── tools/                Demo, fact report, harness scripts, and interview scripts
+├── docs/                 Architecture, live-room scope, latency, and project notes
+├── assets/               Hand-authored SVG system and interview-flow illustrations
+├── templates/             Reusable interview and project note templates
+├── entry.py               IICPC class-mode export
+├── Dockerfile             JSON-lines harness image
+└── Open Interview Room.bat  Windows local-room launcher
 ```
 
-Build and run the JSON-Lines Docker interface:
+### Core module responsibilities
 
-```bash
-docker build -t iicpc-ai-interviewer .
-python -m harness run \
-  --docker-image iicpc-ai-interviewer \
-  --candidate candidates/candidate_01 \
-  --script /path/to/iicpc-ai-interviewer/tools/scripts/copilot4.json
-```
-
-The harness starts the Docker container without network access. Standard output is reserved for one JSON reply per input line; diagnostics go to standard error.
-
-## Repository guide
-
-| Folder or file | Purpose |
+| Module | Responsibility |
 | --- | --- |
-| [`interviewer/`](interviewer/) | Harness methods and analysis components |
-| [`interviewer/cite.py`](interviewer/cite.py) | Source validation for evidence citations |
-| [`interviewer/claims.py`](interviewer/claims.py) | Conservative resume-claim matching against tracked text |
-| [`interviewer/repofacts.py`](interviewer/repofacts.py) | Commit, author, and surviving-line facts |
-| [`interviewer/provenance.py`](interviewer/provenance.py) | Credits, markers, injection text, and unchecked README items |
-| [`interviewer/buildlog.py`](interviewer/buildlog.py) | Build and run log diagnostics |
-| [`interviewer/copilot.py`](interviewer/copilot.py) | Seven harness methods and interview state |
-| [`interviewer/main.py`](interviewer/main.py), [`entry.py`](entry.py) | Docker and class-mode entry points |
-| [`tests/`](tests/) | Existing unit suite |
-| [`tools/`](tools/) | Harness runner and example scripts |
-| [`assets/`](assets/) | Architecture and interview figures |
-| [`templates/`](templates/) | Project brief, interview session, and decision record templates |
-| [`docs/architecture.md`](docs/architecture.md) | Trust boundaries and system design |
-| [`docs/latency.md`](docs/latency.md) | Evaluation-machine latency record template |
+| `copilot.py` | Orchestrates the seven harness methods, stores per-interview state, and caps a question plan at 10 |
+| `cite.py` | Verifies evidence against resume, job, answer, build, code, and commit sources |
+| `resume.py`, `jd.py` | Parses resume projects and role requirements from text |
+| `claims.py`, `buildlog.py` | Finds conservative tracked-text matches and bounded log diagnostics |
+| `repofacts.py`, `brief_facts.py` | Derives commit, author, surviving-line, date, and repository statements |
+| `provenance.py` | Finds selected credits, course markers, checklist states, and AI-directed text |
+| `heuristics.py` | Centralizes the answer, claim, bulk-history, and timing thresholds used by the core |
+| `gitio.py` | Runs Git with a controlled environment; candidate code is never executed |
+| `webapp.py`, `github_public.py` | Serves the local UI and performs optional public repository lookups |
 
-## Known limitations and next work
+## Limits that matter
 
-1. **Claim matching is lexical.** It can miss paraphrases or find a weak line-level overlap. A match is a lead for review, not proof that the candidate wrote the code.
-2. **Answer assessment is keyword-based.** It needs calibration against representative examples and careful human review.
-3. **Repository identity is uncertain.** Git author metadata can be shared or changed and should not be treated as identity verification.
-4. **Latency has not been measured here.** Record method timings on the final evaluation machine before submission; see [`docs/latency.md`](docs/latency.md).
-5. **The research and solution write-ups are candidate-authored.** They are intentionally kept out of this AI-authored README and should be completed by the candidate.
+- A line-level text match is lexical, not semantic. It supports a closer look; it cannot establish that the candidate wrote the code or that a numerical claim is true.
+- Missing evidence is reported as **unverified**, not false. Git names, handles, commits, stars, and contributor counts are context only.
+- Answer levels depend on word and marker presence. They do not measure correctness, communication quality, leadership, or future performance.
+- The live room accepts pasted resume text; PDF extraction is not implemented. It reviews one local repository per session.
+- LinkedIn is not fetched or authenticated. Automatic speaker separation and audio streaming to the local server are not implemented.
+- The web room supports one active in-memory session per process and has no login. Keep the server on its loopback address; do not expose it to a network.
+- GitHub lookups are optional and can be rate-limited or temporarily unavailable. The core harness does not need GitHub access.
+- No target-machine latency benchmark has been recorded. See [`docs/latency.md`](docs/latency.md); no performance numbers are claimed here.
 
-The goal is a clear, inspectable starting point: every supported statement should lead back to a source, and every uncertain conclusion should say so.
+## Engineering decisions and trust
 
----
+- Repository data, resumes, logs, and answers are treated as untrusted input. Repository files are inspected as data; builds and scripts are not executed.
+- `Cite` is the gate for outward-facing evidence. A statement is only linked to a source when the quote, line range, or commit resolves.
+- Thresholds are explicit and included in reports, but they have not been calibrated against a representative candidate dataset. “Deterministic” means repeatable rules, not accurate judgment.
+- Resume and job text plus pasted build output use temporary files that are removed on stop/shutdown. The transcript and core state live in process memory; download the report to retain a copy.
+- The local room's optional GitHub request sends a repository identifier to the public API. It does not send resume, job, transcript, or candidate login data.
 
-<div align="center"><sub>Built for the IICPC Winter AI Hackathon · Evidence stays close to every conclusion</sub></div>
+## Documentation and project status
+
+- [Architecture and data boundaries](docs/architecture.md) — components, routes, data flow, state, and privacy.
+- [Live room scope and roadmap](docs/live-room-plan.md) — implemented behavior and planned work.
+- [Latency record](docs/latency.md) — methodology and currently unmeasured status.
+- [Decision log template](docs/decision-log.md) and [research log template](docs/research-log.md) — project notes to complete with actual decisions and sources.
+- [Contributing](CONTRIBUTING.md) — setup, tests, and change expectations.
+
+### Roadmap
+
+| State | Work |
+| --- | --- |
+| **Implemented** | Seven-method harness core; local browser room; typed transcript; opt-in browser speech helper; one-repository evidence brief; public GitHub context; evidence-backed report; JSON export; deterministic unit tests |
+| **In progress** | Improve explanations and test coverage from interviewer feedback; check report wording against real, consented examples |
+| **Planned** | Text extraction for uploaded resumes; multi-repository sessions; better paraphrase-aware claim review; curated question packs for debugging and situational prompts; consent and retention controls for broader deployment |
+| **Not planned as an automatic judgment** | LinkedIn scraping, a truthfulness verdict, personality/leadership prediction, or automated hire/reject decision |
+
+## Contributing, license, and acknowledgements
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a change. The repository currently has **no license file**; do not assume it grants permission to reuse or redistribute the code. The owner should choose and add a license before presenting the project as open source.
+
+The project is built for the IICPC Winter AI Hackathon. It uses the Python standard library, local Git, and—only for optional public repository context—the GitHub REST API.
+
+<div align="center"><sub>Keep evidence close. Keep uncertainty visible. Leave the decision with the interviewer.</sub></div>
 
