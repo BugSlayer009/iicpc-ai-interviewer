@@ -9,11 +9,13 @@ Give an interviewer a quiet evidence assistant beside the conversation. Keep the
 The live room is implemented as a local browser UI served by `python -m interviewer.webapp`.
 
 - A setup form accepts pasted resume and role text, one existing local Git repository folder, an optional public GitHub URL/login, and optional pasted build/test output.
+- Setup includes an optional candidate label, copilot or deterministic AI-guided mode, interview focus, and a 15/30/45/60-minute browser timer. AI-guided mode asks from the same fixed evidence-aware plan; no language model is used.
 - A `Copilot` instance creates the evidence brief and plans up to ten questions. The room displays claim matches, repository facts, selected provenance signals, log diagnostics, question suggestions, and a readable report.
 - The interviewer can accept a suggested question or type the exact one used. Speaker selection is explicit. Typed turns always work.
 - Optional browser speech recognition adds recognized text to the editable field. It does not stream audio to the Python process. If browser-local recognition is unavailable, the online-service option requires a consent checkbox.
 - Optional audio recording and camera preview use browser media APIs. Recording requires an explicit checkbox confirming both participants agreed, is off by default, remains in browser memory, and can be downloaded locally. It is not uploaded or persisted across refresh; device access depends on a secure browser context and browser support.
 - Transcript and copilot state are kept in the local server process. A page refresh restores the current session; stopping or closing the server clears it. The report can be downloaded as JSON.
+- Private interviewer notes are bounded and kept in the active local server session. They can be included in the JSON export. The client countdown restarts after a page refresh.
 - Supplying a public GitHub repository URL causes an optional unauthenticated lookup of public repository and contributor metadata. This is context, not identity proof.
 
 ## Not implemented
