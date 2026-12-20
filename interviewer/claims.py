@@ -1,6 +1,7 @@
 """Conservative, deterministic resume claim checks against tracked repository text."""
 import re
 
+from . import heuristics as H
 from .cite import keep
 
 _STOP = set("about after again against all also and are because been before being between both built by can code did does done each for from had has have her here how into its just more most not of on one only our own project projects repository should that the their them then there these they this through was were what when where which while with worked you your".split())
@@ -18,10 +19,8 @@ def check_claim(repo, claim, cite):
         claim_terms = _terms(claim)
         for index, line in enumerate(content, 1):
             overlap = claim_terms & _terms(line)
-            # Two generic words such as "Redis cache" are weak evidence for a
-            # much broader performance claim. Require three meaningful terms
-            # before calling a resume statement text-supported.
-            if len(overlap) >= 3:
+            # Require more than a generic two-word coincidence for long claims.
+            if len(overlap) >= H.CLAIM_MIN_OVERLAP:
                 ev = cite.code(repo, path, start_line=index, end_line=index)
                 if ev:
                     lines.append((len(overlap), path, index, ev))
