@@ -19,7 +19,7 @@ Prepare a source-linked project brief, follow the conversation, and leave with r
 
 <br>
 
-<img src="assets/architecture.svg" alt="Local evidence inputs flow through deterministic analysis and citation checks into the interview room and report" width="920">
+<img src="assets/interview-room-preview.svg" alt="Illustrative local interview room with fictional Task API data, a transcript, an unverified claim, and a provisional answer signal" width="920">
 
 </div>
 
@@ -32,6 +32,8 @@ An interviewer may have a resume, a repository link, a role description, and a s
 This project brings those materials beside the conversation. It reads one local Git checkout, extracts resume claims and role requirements from pasted text, checks for source-level matches, suggests a structured question path, records the exact question and answer, and produces a report with citations. The interviewer stays in control of interpretation.
 
 **The design rule:** make the source easy to inspect, and keep “not verified” separate from “false.”
+
+<p align="center"><img src="assets/evidence-pulse.svg" alt="Source checked: evidence travels with each conclusion" width="360"></p>
 
 ## What is implemented
 
@@ -149,6 +151,8 @@ sequenceDiagram
 ```
 
 The browser speech feature is an optional input helper. It places recognized text in the editable transcript field; the interviewer reviews and submits that text. If the browser cannot use its local recognition path, the UI requires an explicit opt-in before the browser may use an online speech service. Audio is not sent to the Python API.
+
+<p align="center"><img src="assets/architecture.svg" alt="Architecture from interviewer inputs through the local room and deterministic evidence core to a reviewable report" width="920"></p>
 
 ### Technology choices
 
