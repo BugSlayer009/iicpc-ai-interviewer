@@ -178,7 +178,7 @@ Requirements: Python 3.9+ and Git. No third-party Python packages are needed.
 
 ### Open the live interview room MVP
 
-On Windows, double-click **`Open Interview Room.bat`** in this project folder. It starts the local server and opens your browser automatically. If you prefer PowerShell, run:
+On Windows, double-click **`Open Interview Room.bat`** in this project folder. It starts the local server and opens your browser automatically. Do not open `web/index.html` directly: that file has no running Python service, so the interview buttons cannot work. If you prefer PowerShell, run:
 
 ```bash
 python -m interviewer.webapp
