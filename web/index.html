@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101719">
   <title>IICPC · Interview Room</title>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
@@ -19,6 +19,8 @@
       <div><p class="eyebrow">EVIDENCE BESIDE THE CONVERSATION</p><h1>Interview with <span>context.</span></h1><p class="lede">Follow the conversation. Check project claims. Keep the sources close.</p></div>
       <div class="privacy-note"><span class="lock">◈</span><span><b>Local interview workspace</b><small>Transcript is kept in this browser tab.</small></span></div>
     </section>
+
+    <section id="launch-warning" class="launch-warning hidden" role="alert"><span class="warning-mark">!</span><div><b>This page was opened as a file</b><p>That only shows the design; the interview service is not running. Close this tab and double-click <code>Open Interview Room.bat</code> in the <code>iicpc-ai-interviewer</code> folder. It starts the service and opens the working page.</p></div></section>
 
     <section id="setup" class="setup-card">
       <div class="section-heading"><div><span class="step-tag">01 / PREPARE</span><h2>Candidate evidence</h2></div><p>Use a local repository clone so project files stay on this computer.</p></div>
@@ -60,7 +62,7 @@
     <dialog id="report-dialog" class="report-dialog"><div class="dialog-head"><div><span class="step-tag">INTERVIEW SUMMARY</span><h2>Session report</h2></div><button id="close-report" class="icon-button" aria-label="Close report">×</button></div><pre id="report-json"></pre><button id="download-report" class="button button-primary">Download JSON <span>↓</span></button></dialog>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </main>
-  <script src="/app.js" defer></script>
+  <script src="app.js" defer></script>
 </body>
 </html>
 
