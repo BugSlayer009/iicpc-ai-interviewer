@@ -12,12 +12,13 @@ The live room is implemented as a local browser UI served by `python -m intervie
 - A `Copilot` instance creates the evidence brief and plans up to ten questions. The room displays claim matches, repository facts, selected provenance signals, log diagnostics, question suggestions, and a readable report.
 - The interviewer can accept a suggested question or type the exact one used. Speaker selection is explicit. Typed turns always work.
 - Optional browser speech recognition adds recognized text to the editable field. It does not stream audio to the Python process. If browser-local recognition is unavailable, the online-service option requires a consent checkbox.
+- Optional audio recording and camera preview use browser media APIs. Recording requires an explicit checkbox confirming both participants agreed, is off by default, remains in browser memory, and can be downloaded locally. It is not uploaded or persisted across refresh; device access depends on a secure browser context and browser support.
 - Transcript and copilot state are kept in the local server process. A page refresh restores the current session; stopping or closing the server clears it. The report can be downloaded as JSON.
 - Supplying a public GitHub repository URL causes an optional unauthenticated lookup of public repository and contributor metadata. This is context, not identity proof.
 
 ## Not implemented
 
-- Resume PDF upload or extraction, LinkedIn integration/scraping, automatic speaker diarization, and audio streaming to the Python server.
+- Resume PDF upload or extraction, LinkedIn integration/scraping, automatic speaker diarization, server-side recording storage, and provider-backed transcription.
 - Multiple repositories in one live-room setup, multiple simultaneous sessions, user accounts, or durable server-side session storage.
 - Semantic claim verification, a calibrated answer model, personality or leadership prediction, and automatic hire/reject recommendations.
 
