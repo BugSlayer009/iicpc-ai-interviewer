@@ -207,16 +207,9 @@ class Copilot(object):
     # ------------------------------------------------------------------ notes
     def notes(self):
         verified, unclear = [], []
-        for project in self.projects:
-            for bullet in project["bullets"]:
-                if len(verified) + len(unclear) >= NOTE_LIMIT:
-                    break
-                result = (check_claim(project.get("repo"), bullet, self.cite)
-                          if project.get("repo") else ("unverifiable", []))
-                status, evidence = result
-                note = {"text": ("Repository text supports: " if status == "verified" else "Not confirmed from repository text: ") + one_line(bullet),
-                        "evidence": evidence or keep(self.cite.resume(bullet))}
-                (verified if status == "verified" else unclear).append(note)
+        # Claim checks are already shown in the evidence brief. Notes are for
+        # interview answers, so a zero-turn session must not imply an answer
+        # was evaluated.
         for turn, item in sorted(self._feedback.items()):
             if item["level"] is not None and item["evidence"]:
                 verified.append({"text": "Turn %d has provisional level %d evidence for %s." %
@@ -305,3 +298,4 @@ class Copilot(object):
         return {"ranking": [{"candidate": candidate,
                              "reason": "Evidence-backed score %d; candidate id breaks ties." % points}
                             for candidate, points in rows]}
+
