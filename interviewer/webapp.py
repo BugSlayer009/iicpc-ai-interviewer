@@ -28,6 +28,11 @@ class InterviewServer(ThreadingHTTPServer):
         self.github_facts = None
         self.brief = None
         self.transcript = []
+        self.candidate_id = "Candidate"
+        self.mode = "copilot"
+        self.focus = "project"
+        self.duration_minutes = 30
+        self.session_notes = ""
 
     def clear_session(self):
         self.copilot = None
@@ -35,6 +40,11 @@ class InterviewServer(ThreadingHTTPServer):
         self.github_facts = None
         self.brief = None
         self.transcript = []
+        self.candidate_id = "Candidate"
+        self.mode = "copilot"
+        self.focus = "project"
+        self.duration_minutes = 30
+        self.session_notes = ""
         if self.session_files:
             self.session_files.cleanup()
             self.session_files = None
@@ -71,7 +81,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {"active": active, "brief": self.server.brief,
                                 "suggestion": self.server.copilot.suggest() if active else None,
                                 "github": self.server.github_facts, "pending": self.server.pending_question,
-                                "transcript": self.server.transcript})
+                                "transcript": self.server.transcript,
+                                "candidate_id": getattr(self.server, "candidate_id", "Candidate"),
+                                "mode": getattr(self.server, "mode", "copilot"),
+                                "focus": getattr(self.server, "focus", "project"),
+                                "duration_minutes": getattr(self.server, "duration_minutes", 30),
+                                "session_notes": getattr(self.server, "session_notes", "")})
             return
         if path not in ("/", "/index.html", "/app.js", "/styles.css"):
             self.send_error(404)
@@ -108,6 +123,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/stop":
             self.server.clear_session()
             return {"stopped": True}
+        if path == "/api/session-note":
+            notes = str(payload.get("notes", ""))
+            if len(notes) > 10000:
+                raise ValueError("Private notes must be 10,000 characters or fewer")
+            self.server.session_notes = notes
+            return {"saved": True}
         if copilot is None:
             raise RuntimeError("Start an interview before sending turns")
         if path == "/api/suggest":
@@ -144,6 +165,21 @@ class Handler(BaseHTTPRequestHandler):
         repo_url = str(payload.get("repo_url", "")).strip()
         github_login = str(payload.get("github_login", "")).strip()
         build_output = str(payload.get("build_output", "")).strip()
+        candidate_id = str(payload.get("candidate_id", "")).strip()[:100] or "Candidate"
+        mode = str(payload.get("mode", "copilot"))
+        focus = str(payload.get("focus", "project"))
+        focus_options = {"project", "software_engineering", "backend", "frontend", "system_design",
+                         "data_structures", "computer_science", "database", "machine_learning", "custom"}
+        if mode not in ("copilot", "ai_only"):
+            raise ValueError("Interview mode must be copilot or ai_only")
+        if focus not in focus_options:
+            raise ValueError("Choose a supported interview focus")
+        try:
+            duration_minutes = int(payload.get("duration_minutes", 30))
+        except (TypeError, ValueError):
+            raise ValueError("Interview duration must be a number of minutes")
+        if duration_minutes not in (15, 30, 45, 60):
+            raise ValueError("Interview duration must be 15, 30, 45, or 60 minutes")
         if not resume_text or not job_text or not repo_name or not repo_path:
             raise ValueError("Resume, job description, repository name, and local repository path are required")
         if not os.path.isdir(repo_path):
@@ -167,7 +203,7 @@ class Handler(BaseHTTPRequestHandler):
             brief = copilot.start(
                 resume={"text_path": resume_path},
                 repos=[{"name": repo_name, "url": repo_url or None, "path": repo_path}],
-                job_description={"path": job_path}, build_results=build_results, mode="copilot")
+                job_description={"path": job_path}, build_results=build_results, mode=mode)
         except Exception:
             files.cleanup()
             raise
@@ -176,9 +212,16 @@ class Handler(BaseHTTPRequestHandler):
         self.server.copilot = copilot
         self.server.brief = brief
         self.server.transcript = []
+        self.server.candidate_id = candidate_id
+        self.server.mode = mode
+        self.server.focus = focus
+        self.server.duration_minutes = duration_minutes
+        self.server.session_notes = ""
         self.server.github_facts = public_repository_facts(repo_url, github_login) if repo_url else {
             "available": False, "reason": "No public GitHub repository URL was supplied."}
-        return {"brief": brief, "suggestion": copilot.suggest(), "github": self.server.github_facts}
+        return {"brief": brief, "suggestion": copilot.suggest(), "github": self.server.github_facts,
+                "candidate_id": candidate_id, "mode": mode, "focus": focus,
+                "duration_minutes": duration_minutes}
 
 
 def serve(host="127.0.0.1", port=8765):
