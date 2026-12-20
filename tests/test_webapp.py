@@ -26,12 +26,18 @@ class WebStartTest(unittest.TestCase):
             copilot = Mock()
             copilot.start.return_value = {"projects": []}
             payload = {"resume": "Candidate\n", "job": "Engineer\n", "repo_name": "demo",
-                       "repo_path": repo, "build_output": "error: missing module"}
+                       "repo_path": repo, "build_output": "error: missing module", "candidate_id": "Candidate 07",
+                       "mode": "ai_only", "focus": "system_design", "duration_minutes": 45}
             with patch("interviewer.webapp.Copilot", return_value=copilot):
                 result = handler.start_session(payload)
             self.assertEqual(result["brief"], {"projects": []})
             kwargs = copilot.start.call_args.kwargs
+            self.assertEqual(kwargs["mode"], "ai_only")
             self.assertEqual(kwargs["build_results"][0]["repo"], "demo")
+            self.assertEqual(server.candidate_id, "Candidate 07")
+            self.assertEqual(server.mode, "ai_only")
+            self.assertEqual(server.focus, "system_design")
+            self.assertEqual(server.duration_minutes, 45)
             with open(kwargs["build_results"][0]["build_log_path"], encoding="utf-8") as log:
                 self.assertIn("error: missing module", log.read())
             server.clear_session()
@@ -47,6 +53,14 @@ class WebStartTest(unittest.TestCase):
         self.assertEqual(answer["assessment"], "Saved")
         self.assertEqual([turn["speaker"] for turn in server.transcript], ["interviewer", "candidate"])
         self.assertTrue(all(turn["time"] for turn in server.transcript))
+
+    def test_private_notes_stay_in_server_session_and_are_bounded(self):
+        handler = object.__new__(Handler)
+        handler.server = SimpleNamespace(copilot=Mock(), session_notes="")
+        self.assertEqual(handler.dispatch("/api/session-note", {"notes": "Ask about rollback plan."}), {"saved": True})
+        self.assertEqual(handler.server.session_notes, "Ask about rollback plan.")
+        with self.assertRaises(ValueError):
+            handler.dispatch("/api/session-note", {"notes": "x" * 10001})
 
 
 if __name__ == "__main__":
