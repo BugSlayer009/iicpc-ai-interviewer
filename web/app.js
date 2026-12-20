@@ -1,6 +1,11 @@
 const $ = (id) => document.getElementById(id);
 const state = { active: false, pending: false, turns: 0, transcript: [], githubFacts: null, lastReport: null, recognition: null, listening: false };
 
+if (window.location.protocol === "file:") {
+  $("launch-warning").classList.remove("hidden");
+  $("setup-form").querySelectorAll("input, textarea, button").forEach((control) => { control.disabled = true; });
+}
+
 async function api(path, body) {
   const response = await fetch(`/api/${path}`, {
     method: "POST", headers: { "Content-Type": "application/json" },
