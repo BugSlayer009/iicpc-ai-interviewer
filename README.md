@@ -53,11 +53,11 @@ flowchart TD
 
   subgraph INTERVIEW[3 · Run the interview]
     BRIEF[Evidence brief]
-    S[suggest()]
+    S["suggest()"]
     A["asked()<br>store exact question"]
     REC["record()<br>provisional answer signal"]
-    N[notes()]
-    REP[report()]
+    N["notes()"]
+    REP["report()"]
   end
 
   R --> RP
