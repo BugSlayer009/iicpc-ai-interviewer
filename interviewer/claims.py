@@ -18,7 +18,10 @@ def check_claim(repo, claim, cite):
         claim_terms = _terms(claim)
         for index, line in enumerate(content, 1):
             overlap = claim_terms & _terms(line)
-            if len(overlap) >= 2:
+            # Two generic words such as "Redis cache" are weak evidence for a
+            # much broader performance claim. Require three meaningful terms
+            # before calling a resume statement text-supported.
+            if len(overlap) >= 3:
                 ev = cite.code(repo, path, start_line=index, end_line=index)
                 if ev:
                     lines.append((len(overlap), path, index, ev))
@@ -37,3 +40,4 @@ def _tracked_text_paths(cite, repo):
         return []
     allowed = (".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".go", ".rs", ".md", ".json", ".html", ".css", ".sql", ".sh")
     return [p for p in out.decode("utf-8", "replace").splitlines() if p.lower().endswith(allowed)][:300]
+
