@@ -17,7 +17,7 @@
   <main>
     <section class="intro-row">
       <div><p class="eyebrow">EVIDENCE BESIDE THE CONVERSATION</p><h1>Interview with <span>context.</span></h1><p class="lede">Follow the conversation. Check project claims. Keep the sources close.</p></div>
-      <div class="privacy-note"><span class="lock">◈</span><span><b>Local interview workspace</b><small>Transcript is kept in this browser tab.</small></span></div>
+      <div class="privacy-note"><span class="lock">◈</span><span><b>Local interview workspace</b><small>Session stays in this browser and local server memory.</small></span></div>
     </section>
 
     <section id="launch-warning" class="launch-warning hidden" role="alert"><span class="warning-mark">!</span><div><b>This page was opened as a file</b><p>That only shows the design; the interview service is not running. Close this tab and double-click <code>Open Interview Room.bat</code> in the <code>iicpc-ai-interviewer</code> folder. It starts the service and opens the working page.</p></div></section>
@@ -30,6 +30,7 @@
           <label class="field field-wide">Job description<textarea id="job" rows="7" placeholder="Paste the role and its requirements…" required></textarea></label>
           <label class="field">Repository name<input id="repo-name" placeholder="my-project" required></label>
           <label class="field">Local repository folder<input id="repo-path" placeholder="C:\\Projects\\my-project" required></label>
+          <label class="field field-wide">Build or run output <span class="optional">optional · pasted as evidence, never executed</span><textarea id="build-output" rows="5" placeholder="Paste compiler errors, test output, or runtime logs…"></textarea></label>
           <label class="field field-wide">Public repository URL <span class="optional">optional</span><input id="repo-url" type="url" placeholder="https://github.com/username/my-project"></label>
           <label class="field">Candidate GitHub login <span class="optional">optional</span><input id="github-login" autocomplete="off" placeholder="username"></label>
         </div>
