@@ -125,12 +125,13 @@ The server binds to `127.0.0.1`, trying ports 8765–8770 (six ports starting at
 
 | Method and route | Purpose |
 | --- | --- |
-| `GET /api/status` | Return whether a session is active and restore its brief, suggestion, transcript, and pending-answer state |
-| `POST /api/start` | Start a session from pasted text and a local repository directory |
+| `GET /api/status` | Return whether a session is active and restore its brief, suggestion, transcript, metadata, private notes, and pending-answer state |
+| `POST /api/start` | Start a session from candidate label, mode, focus, duration, pasted text, and a local repository directory |
 | `POST /api/suggest` | Return the next planned question |
 | `POST /api/asked` | Store the exact interviewer question; a candidate answer is then expected |
 | `POST /api/record` | Store a candidate answer and return a provisional signal |
 | `POST /api/notes` | Return answer-backed notes |
+| `POST /api/session-note` | Save bounded private interviewer notes in the active server session |
 | `POST /api/report` | Return the structured final report |
 | `POST /api/stop` | Clear in-memory state and remove temporary session files |
 
@@ -138,6 +139,9 @@ The server binds to `127.0.0.1`, trying ports 8765–8770 (six ports starting at
 
 - Resume text, job text, and pasted build output are written under a Python temporary directory for the active session. `stop` and server shutdown clean it up.
 - Copilot state and the transcript are held in process memory. Refreshing the page restores them from `/api/status`; stopping the server loses the active session. The downloaded JSON report is the user's retained copy.
+- Candidate label, mode, focus, duration, and private notes are held in that same process memory. The countdown runs in the browser and restarts at the configured duration after a refresh; it is a session aid, not an authoritative wall-clock record.
+- AI-guided mode automatically asks from the same deterministic planned question list and accepts typed or reviewed browser-speech answers. It does not use a language model, adaptive semantic assessment, or a separate candidate login.
+- Audio/video recordings remain in browser memory and can be downloaded by the user. They are not uploaded, persisted, or accessible after refresh unless downloaded.
 - Candidate repository contents stay in the supplied local checkout. The app reads Git metadata and selected tracked text; it never clones a repo or executes candidate code.
 - The optional GitHub API receives the public repository URL as a repository lookup. It does not receive the resume, job description, transcript, or supplied candidate login. No GitHub credentials are used.
 - Speech-to-text runs in the browser. Online speech processing is possible only when the interviewer enables the disclosed consent checkbox after local recognition is unavailable.
