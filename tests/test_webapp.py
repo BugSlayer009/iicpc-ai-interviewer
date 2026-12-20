@@ -36,6 +36,18 @@ class WebStartTest(unittest.TestCase):
                 self.assertIn("error: missing module", log.read())
             server.clear_session()
 
+    def test_question_and_answer_are_kept_with_original_times(self):
+        copilot = Mock()
+        copilot.record.return_value = {"assessment": "Saved"}
+        server = SimpleNamespace(copilot=copilot, pending_question=False, transcript=[])
+        handler = object.__new__(Handler)
+        handler.server = server
+        self.assertEqual(handler.dispatch("/api/asked", {"question": "How did you test it?"}), {"saved": True})
+        answer = handler.dispatch("/api/record", {"answer": "I added integration tests for the API."})
+        self.assertEqual(answer["assessment"], "Saved")
+        self.assertEqual([turn["speaker"] for turn in server.transcript], ["interviewer", "candidate"])
+        self.assertTrue(all(turn["time"] for turn in server.transcript))
+
 
 if __name__ == "__main__":
     unittest.main()
