@@ -1,6 +1,7 @@
 """Seven deterministic, evidence-backed methods for the IICPC harness."""
 import sys
 
+from . import heuristics as H
 from .cite import Cite, keep
 from .buildlog import diagnose
 from .claims import check_claim
@@ -192,18 +193,14 @@ class Copilot(object):
     def _answer_level(text):
         """Small transparent rubric: what (1), how (2), why/trade-offs (3), adapt (4)."""
         words = [w.lower().strip(".,!?;:()[]{}\"'") for w in text.split()]
-        if len(words) < 4 or any(phrase in " ".join(words) for phrase in ("i don't know", "not sure")):
+        if len(words) < H.ANSWER_MIN_WORDS or any(phrase in " ".join(words) for phrase in ("i don't know", "not sure")):
             return None
         level = 1
-        joined = " ".join(words)
-        mechanism = {"then", "because", "request", "function", "calls", "stores", "reads", "writes", "returns", "database", "api", "event", "flow", "first", "next"}
-        if len(set(words) & mechanism) >= 1:
+        if len(set(words) & H.ANSWER_MECHANISM_MARKERS) >= 1:
             level = 2
-        reasoning = {"because", "trade-off", "tradeoff", "alternative", "instead", "chosen", "cost", "benefit", "why"}
-        if len(set(words) & reasoning) >= 1:
+        if len(set(words) & H.ANSWER_REASON_MARKERS) >= 1:
             level = 3
-        extension = {"would", "adapt", "extend", "scale", "constraint", "changed", "future"}
-        if level >= 3 and len(set(words) & extension) >= 1:
+        if level >= 3 and len(set(words) & H.ANSWER_ADAPT_MARKERS) >= 1:
             level = 4
         return level
 
@@ -261,12 +258,22 @@ class Copilot(object):
             skills[area] = {"level": max((f["level"] for f in values), default=None),
                             "evidence": [e for f in values for e in f["evidence"]]}
         heuristics = [
-            {"name": "Answer detail rubric", "raw_value": "level uses specific mechanism, reason and adaptation markers",
-             "threshold": "4+ words for level 1; one mechanism marker for level 2; reason marker for level 3; adaptation marker for level 4",
-             "verdict": "provisional signal only", "source": "interviewer/copilot.py deterministic rubric"},
-            {"name": "Claim text overlap", "raw_value": "distinct meaningful words on a tracked line",
-             "threshold": "3 or more distinct overlapping words", "verdict": "verified only when a cited line resolves; no match remains unclear",
-             "source": "interviewer/claims.py"},
+            {"name": "Answer detail rubric", "raw_value": "word and marker presence",
+             "threshold": "%d+ words; mechanism, reasoning, then adaptation markers" % H.ANSWER_MIN_WORDS,
+             "verdict": "provisional signal only; not semantic assessment", "source": "interviewer/heuristics.py"},
+            {"name": "Claim text overlap", "raw_value": "distinct meaningful words on one tracked text line",
+             "threshold": "%d or more overlapping words" % H.CLAIM_MIN_OVERLAP,
+             "verdict": "text match for review; absence is unverified, never contradiction", "source": "interviewer/heuristics.py"},
+            {"name": "Bulk commit concentration", "raw_value": "share of surviving additions from the largest commit",
+             "threshold": "at least %.0f%% and no more than %d total commits" % (100 * H.BULK_COMMIT_SHARE, H.BULK_MAX_COMMITS),
+             "verdict": "repository-history context only; not an authorship finding", "source": "interviewer/heuristics.py"},
+            {"name": "Resume-period timing", "raw_value": "commit date after the resume project period",
+             "threshold": "more than %d month(s) after the listed end month" % H.PERIOD_GRACE_MONTHS,
+             "verdict": "date context only; dates and resume periods can be incomplete", "source": "interviewer/heuristics.py"},
+            {"name": "Harness ranking points", "raw_value": "supported report fields only",
+             "threshold": "%d overall + %d per project + %d × skill level + %d × job-fit level" %
+                         (H.RANK_POINTS_OVERALL, H.RANK_POINTS_PROJECT, H.RANK_POINTS_SKILL, H.RANK_POINTS_JOB_FIT),
+             "verdict": "visible ordering aid, not a calibrated hiring score", "source": "interviewer/heuristics.py"},
         ]
         return {
             "verdict": overall,
@@ -286,16 +293,16 @@ class Copilot(object):
             report = item.get("report") if isinstance(item.get("report"), dict) else {}
             points = 0
             if report.get("verdict") == "Author" and report.get("evidence"):
-                points += 5
+                points += H.RANK_POINTS_OVERALL
             for project in report.get("projects", []):
                 if isinstance(project, dict) and project.get("verdict") == "Author" and project.get("evidence"):
-                    points += 4
+                    points += H.RANK_POINTS_PROJECT
             for area in (report.get("skills", {}) or {}).values():
                 if isinstance(area, dict) and area.get("level") and area.get("evidence"):
-                    points += 2 * int(area["level"])
+                    points += H.RANK_POINTS_SKILL * int(area["level"])
             for fit in report.get("job_fit", []):
                 if isinstance(fit, dict) and fit.get("level") and fit.get("evidence"):
-                    points += 3 * int(fit["level"])
+                    points += H.RANK_POINTS_JOB_FIT * int(fit["level"])
             rows.append((candidate, points))
         rows.sort(key=lambda pair: (-pair[1], pair[0]))
         return {"ranking": [{"candidate": candidate,
