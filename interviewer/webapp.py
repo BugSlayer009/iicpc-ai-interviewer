@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import webbrowser
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Timer
@@ -117,7 +118,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Question cannot be empty")
             self.server.pending_question = True
             copilot.asked(question)
-            self.server.transcript.append({"speaker": "interviewer", "text": question})
+            self.server.transcript.append({"speaker": "interviewer", "text": question,
+                                           "time": datetime.now().astimezone().strftime("%H:%M")})
             return {"saved": True}
         if path == "/api/record":
             answer = str(payload.get("answer", "")).strip()
@@ -125,7 +127,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise RuntimeError("Record a question before its answer")
             self.server.pending_question = False
             result = copilot.record(answer)
-            self.server.transcript.append({"speaker": "candidate", "text": answer})
+            self.server.transcript.append({"speaker": "candidate", "text": answer,
+                                           "time": datetime.now().astimezone().strftime("%H:%M")})
             return result
         if path == "/api/notes":
             return copilot.notes()
