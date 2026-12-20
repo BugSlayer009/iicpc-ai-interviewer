@@ -2,12 +2,12 @@
 
 # IICPC AI Interviewer
 
-### Turn project claims into evidence-led technical conversations.
+### A live interviewer copilot that keeps the conversation beside its evidence.
 
-An offline interview copilot that connects a candidate’s resume to their code, repository history, and build output—then helps an interviewer ask focused questions and review the answers with citations.
+The project is growing from an IICPC harness into a local interview room. Its first live-room slice prepares an evidence brief from pasted resume and job text plus a local Git checkout, then keeps interviewer questions, candidate answers, and citations in one workspace.
 
 ![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![Local runtime](https://img.shields.io/badge/runtime-local%20only-168B72)
+![Local analysis](https://img.shields.io/badge/analysis-local-168B72)
 ![IICPC](https://img.shields.io/badge/IICPC-Winter%20AI%20Hackathon-7357C8)
 
 </div>
@@ -175,6 +175,20 @@ Candidate ID breaks ties. These weights are simple and visible; they are not a c
 ## Run locally
 
 Requirements: Python 3.9+ and Git. No third-party Python packages are needed.
+
+### Open the live interview room MVP
+
+Start the local server from the repository root:
+
+```bash
+python -m interviewer.webapp
+```
+
+Open `http://127.0.0.1:8765`. Paste the resume and job description, enter a checked-out repository folder, and prepare the interview. The room uses the existing deterministic copilot to show claim text matches, repository facts, question suggestions, answer citations, notes, and a downloadable report.
+
+The server listens on loopback and temporarily writes the supplied resume and job text while the session is active; ending the session removes those files. Transcript entries stay in the browser unless the interviewer downloads the report. Microphone transcription depends on browser support. If on-device recognition is unavailable, the UI requires an explicit opt-in before using the browser's online speech service. Typed transcript entry is always available. Speaker selection is manual; automatic speaker separation is not built yet.
+
+This is the first product slice. It currently checks a supplied local Git repository. It does not fetch GitHub star counts, authenticate to LinkedIn, or prove that someone authored code. A missing match is **unverified**, not a finding of dishonesty. Human interviewers must review evidence and make all hiring decisions.
 
 ### See the complete workflow with fictional data
 
