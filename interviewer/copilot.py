@@ -65,7 +65,10 @@ class Copilot(object):
             if result is not None:
                 diagnosis = diagnose(repo, result, self.cite)
                 details = "; ".join(diagnosis["diagnostics"])
-                text = "The build ended with status %s (command: %s)." % (result["status"], one_line(result["build_command"]))
+                if result["status"] == "provided output":
+                    text = "The interviewer supplied build or run output for review; project code was not executed."
+                else:
+                    text = "The build ended with status %s (command: %s)." % (result["status"], one_line(result["build_command"]))
                 if details:
                     text += " Relevant output: " + details
                 if diagnosis["evidence"]:
@@ -262,7 +265,7 @@ class Copilot(object):
              "threshold": "4+ words for level 1; one mechanism marker for level 2; reason marker for level 3; adaptation marker for level 4",
              "verdict": "provisional signal only", "source": "interviewer/copilot.py deterministic rubric"},
             {"name": "Claim text overlap", "raw_value": "distinct meaningful words on a tracked line",
-             "threshold": "2 or more overlapping words", "verdict": "verified only when cited line resolves; no match remains unclear",
+             "threshold": "3 or more distinct overlapping words", "verdict": "verified only when a cited line resolves; no match remains unclear",
              "source": "interviewer/claims.py"},
         ]
         return {
