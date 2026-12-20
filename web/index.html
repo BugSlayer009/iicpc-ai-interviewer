@@ -29,6 +29,7 @@
           <label class="field">Repository name<input id="repo-name" placeholder="my-project" required></label>
           <label class="field">Local repository folder<input id="repo-path" placeholder="C:\\Projects\\my-project" required></label>
           <label class="field field-wide">Public repository URL <span class="optional">optional</span><input id="repo-url" type="url" placeholder="https://github.com/username/my-project"></label>
+          <label class="field">Candidate GitHub login <span class="optional">optional</span><input id="github-login" autocomplete="off" placeholder="username"></label>
         </div>
         <div class="setup-footer"><p>LinkedIn profile URLs can be recorded as resume context. This version does not fetch or verify LinkedIn data.</p><button class="button button-primary" type="submit">Prepare interview <span>↗</span></button></div>
       </form>
@@ -51,6 +52,7 @@
 
       <aside class="workspace-side">
         <section class="panel candidate-card"><div class="candidate-avatar" id="avatar">C</div><div><span class="step-tag">CANDIDATE</span><h2 id="candidate-name">Candidate</h2><p id="candidate-summary">Evidence brief is ready for review</p></div></section>
+        <section class="panel github-panel"><div class="panel-header"><div><span class="step-tag">PUBLIC SOURCE · GITHUB API</span><h2>Repository context</h2></div><a id="github-source" class="source-link hidden" href="#" target="_blank" rel="noopener noreferrer">Source ↗</a></div><div id="github-facts" class="github-facts"><p>GitHub facts appear here when a public repository URL is supplied.</p></div><p class="github-caveat">Stars are popularity context. A matching contributor login does not verify identity or ownership.</p></section>
         <section class="panel evidence-panel"><div class="panel-header"><div><span class="step-tag">03 / VERIFY</span><h2>Evidence desk</h2></div><button id="refresh-notes" class="icon-button" title="Refresh notes">↻</button></div><div id="evidence-summary" class="evidence-summary"></div><div id="claims-list" class="claims-list"></div><div class="evidence-footnote"><span>i</span> “Unverified” means the available source did not establish the claim. It does not mean the claim is false.</div></section>
         <section class="panel quick-report"><div class="panel-header"><div><span class="step-tag">04 / WRAP UP</span><h2>Session report</h2></div></div><p>Keep the questions, answer signals, and cited evidence together for the interviewer’s review.</p><button id="view-report" class="button button-outline">Review report <span>↗</span></button></section>
       </aside>
