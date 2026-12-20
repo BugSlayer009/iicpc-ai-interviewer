@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const state = { active: false, pending: false, turns: 0, transcript: [], githubFacts: null, lastReport: null, recognition: null, listening: false,
-  mediaStream: null, recorder: null, recordingChunks: [], recordingBlob: null, recordingStarted: 0, recordingTimer: null, recordingMime: "" };
+  mediaStream: null, recorder: null, recordingChunks: [], recordingBlob: null, recordingDownloaded: false, recordingStarted: 0, recordingTimer: null, recordingMime: "" };
 
 if (window.location.protocol === "file:") {
   $("launch-warning").classList.remove("hidden");
@@ -204,9 +204,10 @@ $("refresh-notes").addEventListener("click", async () => {
 });
 
 $("end-session").addEventListener("click", async () => {
+  if (state.recorder?.state === "recording") { stopRecording(); toast("Recording stopped. Download it before ending the interview."); return; }
+  if (state.recordingBlob?.size && !state.recordingDownloaded) { toast("Download the local recording before ending this interview."); return; }
   stopMic();
-  if (state.recorder?.state === "recording") stopRecording();
-  try { await api("stop"); setLive(false); state.pending = false; state.githubFacts = null; clearTranscript(); toast("Session ended. The local session files were removed."); }
+  try { await api("stop"); releaseMedia(); setLive(false); state.pending = false; state.githubFacts = null; clearTranscript(); toast("Session ended. The local session files were removed."); }
   catch (error) { toast(error.message); }
 });
 
@@ -257,7 +258,7 @@ $("record-button").addEventListener("click", async () => {
       if (cameraOn) $("camera-view").srcObject = fresh;
     }
     const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "audio/webm;codecs=opus", "video/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
-    state.recordingMime = mime || ""; state.recordingChunks = []; state.recordingBlob = null;
+    state.recordingMime = mime || ""; state.recordingChunks = []; state.recordingBlob = null; state.recordingDownloaded = false;
     state.recorder = new MediaRecorder(state.mediaStream, mime ? { mimeType: mime } : undefined);
     state.recorder.ondataavailable = (event) => { if (event.data?.size) state.recordingChunks.push(event.data); };
     state.recorder.onerror = () => { $("recording-state").textContent = "Recording error · check device access"; toast("The browser reported a recording error."); };
@@ -279,7 +280,7 @@ $("save-recording").addEventListener("click", () => {
   if (!state.recordingBlob?.size) return;
   const url = URL.createObjectURL(state.recordingBlob); const link = document.createElement("a");
   const extension = state.recordingBlob.type.includes("mp4") ? "mp4" : "webm";
-  link.href = url; link.download = `iicpc-interview-recording.${extension}`; link.click();
+  link.href = url; link.download = `iicpc-interview-recording.${extension}`; state.recordingDownloaded = true; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
