@@ -7,11 +7,18 @@ if (window.location.protocol === "file:") {
 }
 
 async function api(path, body, method = "POST") {
-  const response = await fetch(`/api/${path}`, {
-    method, headers: method === "POST" ? { "Content-Type": "application/json" } : {},
-    ...(method === "POST" ? { body: JSON.stringify(body || {}) } : {})
-  });
-  const data = await response.json();
+  let response;
+  try {
+    response = await fetch(`/api/${path}`, {
+      method, headers: method === "POST" ? { "Content-Type": "application/json" } : {},
+      ...(method === "POST" ? { body: JSON.stringify(body || {}) } : {})
+    });
+  } catch (_error) {
+    throw new Error("The local interview service is unreachable. Start it with Open Interview Room.bat and retry.");
+  }
+  let data;
+  try { data = await response.json(); }
+  catch (_error) { throw new Error("The local service returned an unreadable response. Restart it and try again."); }
   if (!response.ok) throw new Error(data.error || "The local interview service could not complete that action.");
   return data;
 }
@@ -41,9 +48,9 @@ function textNode(tag, className, text) {
   const node = document.createElement(tag); node.className = className; node.textContent = text; return node;
 }
 
-function addTranscript(speaker, text) {
+function addTranscript(speaker, text, savedTime = null) {
   if (!state.transcript.length) $("transcript").replaceChildren();
-  const turn = { speaker, text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
+  const turn = { speaker, text, time: savedTime || new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
   state.transcript.push(turn);
   const item = document.createElement("article"); item.className = `utterance ${speaker}`;
   const meta = document.createElement("div"); meta.className = "utterance-meta";
@@ -62,7 +69,7 @@ function clearTranscript() {
 
 function restoreTranscript(turns) {
   clearTranscript();
-  for (const turn of turns || []) addTranscript(turn.speaker, turn.text);
+  for (const turn of turns || []) addTranscript(turn.speaker, turn.text, turn.time);
   state.turns = (turns || []).filter((turn) => turn.speaker === "candidate").length;
   $("turn-count").textContent = `${state.turns} turn${state.turns === 1 ? "" : "s"}`;
 }
@@ -96,8 +103,9 @@ function renderBrief(brief) {
 
 function renderNotes(notes) {
   const list = $("claims-list");
+  list.querySelectorAll(".interview-note").forEach((note) => note.remove());
   for (const note of notes.verified || []) {
-    const card = document.createElement("article"); card.className = "claim-card";
+    const card = document.createElement("article"); card.className = "claim-card interview-note";
     card.append(textNode("p", "", note.text));
     card.append(textNode("div", "claim-source", `INTERVIEW NOTE · ${(note.evidence || []).map((e) => e.type).join(" · ")}`));
     list.append(card);
@@ -141,7 +149,7 @@ async function nextSuggestion() {
 
 $("setup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const button = event.submitter; button.disabled = true; button.textContent = "Preparing…";
+  const button = event.submitter || $("setup-form").querySelector('[type="submit"]'); button.disabled = true; button.textContent = "Preparing…";
   try {
     const result = await api("start", {
       resume: $("resume").value, job: $("job").value,
@@ -172,8 +180,9 @@ $("turn-form").addEventListener("submit", async (event) => {
   const speaker = $("speaker").value;
   try {
     if (speaker === "interviewer") {
+      if (state.pending) throw new Error("Record the candidate’s answer before adding another question.");
       await api("asked", { question: text }); state.pending = true;
-      addTranscript(speaker, text); toast("Interviewer question saved. Switch speaker to Candidate for the answer.");
+      addTranscript(speaker, text); $("use-question").disabled = true; toast("Interviewer question saved. Switch speaker to Candidate for the answer.");
     } else {
       const feedback = await api("record", { answer: text }); state.pending = false;
       addTranscript(speaker, text); state.turns += 1; $("turn-count").textContent = `${state.turns} turn${state.turns === 1 ? "" : "s"}`;
@@ -232,7 +241,76 @@ $("mic-button").addEventListener("click", () => {
 
 async function getReport() {
   const report = await api("report"); state.lastReport = report;
-  $("report-json").textContent = JSON.stringify(report, null, 2); $("report-dialog").showModal();
+  renderReport(report); $("report-dialog").showModal();
+}
+
+function sourceLabel(evidence) {
+  if (evidence.type === "code") return `${evidence.repo} · ${evidence.path}:${evidence.start_line}${evidence.end_line !== evidence.start_line ? `–${evidence.end_line}` : ""}`;
+  if (evidence.type === "commit") return `${evidence.repo} · commit ${String(evidence.commit || "").slice(0, 10)}`;
+  if (evidence.type === "answer") return `Recorded answer · turn ${evidence.turn || ""}`;
+  if (evidence.type === "job_description") return "Job description";
+  if (evidence.type === "resume") return "Resume";
+  if (evidence.type === "build") return `${evidence.repo} · supplied build output`;
+  return evidence.type || "Source";
+}
+
+function addEvidenceBlock(parent, evidence) {
+  const items = Array.isArray(evidence) ? evidence : [];
+  const block = document.createElement("div"); block.className = "report-evidence";
+  if (!items.length) {
+    block.append(textNode("span", "report-source", "No source citation attached"));
+  } else {
+    for (const item of items) {
+      block.append(textNode("span", "report-source", sourceLabel(item)));
+      if (item.quote) block.append(textNode("q", "report-quote", item.quote));
+    }
+  }
+  parent.append(block);
+}
+
+function renderReport(report) {
+  const content = $("report-content"); content.replaceChildren();
+  const overview = document.createElement("section"); overview.className = "report-overview";
+  const verdict = report.verdict === "Author" ? "Signals align · review evidence" : (report.verdict || "Inconclusive");
+  overview.append(textNode("span", `report-verdict ${String(report.verdict || "inconclusive").toLowerCase()}`, verdict));
+  overview.append(textNode("p", "report-summary", report.summary || "Review the evidence and interview answers below."));
+  overview.append(textNode("p", "report-muted", "Evidence and answer levels are review signals. They do not prove authorship or make a hiring decision."));
+  content.append(overview);
+
+  const projects = document.createElement("section"); projects.className = "report-section";
+  projects.append(textNode("h3", "", "Project review"));
+  if (!report.projects?.length) projects.append(textNode("p", "report-muted", "No project entries were found in the supplied resume."));
+  for (const project of report.projects || []) {
+    const card = document.createElement("article"); card.className = "report-card";
+    const head = document.createElement("div"); head.className = "report-card-head";
+    head.append(textNode("h4", "", project.name || "Project"), textNode("span", "report-status", project.verdict || "Inconclusive"));
+    card.append(head);
+    if (project.repo) card.append(textNode("p", "report-muted", `Repository: ${project.repo}`));
+    addEvidenceBlock(card, project.evidence); projects.append(card);
+  }
+  content.append(projects);
+
+  const signals = document.createElement("section"); signals.className = "report-section";
+  signals.append(textNode("h3", "", "Interview signals"));
+  const skillGrid = document.createElement("div"); skillGrid.className = "report-signal-grid";
+  for (const [name, value] of Object.entries(report.skills || {})) {
+    const card = document.createElement("article"); card.className = "report-card";
+    card.append(textNode("h4", "", name.replaceAll("_", " ")));
+    card.append(textNode("p", "report-level", value.level == null ? "Not assessed" : `Level ${value.level} · provisional`));
+    addEvidenceBlock(card, value.evidence); skillGrid.append(card);
+  }
+  signals.append(skillGrid);
+  if (report.job_fit?.length) {
+    signals.append(textNode("h4", "report-subhead", "Role requirements"));
+    for (const fit of report.job_fit) {
+      const card = document.createElement("article"); card.className = "report-card report-fit";
+      card.append(textNode("p", "", fit.requirement));
+      card.append(textNode("span", "report-level", fit.level == null ? "Not assessed" : `Level ${fit.level} · provisional`));
+      addEvidenceBlock(card, fit.evidence); signals.append(card);
+    }
+  }
+  content.append(signals);
+  $("report-json").textContent = JSON.stringify(report, null, 2);
 }
 $("view-report").addEventListener("click", () => getReport().catch((error) => toast(error.message)));
 $("close-report").addEventListener("click", () => $("report-dialog").close());
@@ -249,11 +327,12 @@ $("download-report").addEventListener("click", () => {
 window.addEventListener("beforeunload", () => { if (state.listening) stopMic(); });
 
 if (window.location.protocol !== "file:") {
-  api("status", undefined, "GET").then((session) => {
+  api("status", undefined, "GET").then(async (session) => {
     if (!session.active) return;
     renderBrief(session.brief); state.githubFacts = session.github; renderGitHub(session.github);
     restoreTranscript(session.transcript); state.pending = session.pending;
     updateSuggestion(session.suggestion); setLive(true);
+    try { renderNotes(await api("notes")); } catch (error) { toast(error.message); }
     toast("Restored the active local interview session.");
   }).catch(() => toast("Could not check the local interview session. Reload after starting the server."));
 }
