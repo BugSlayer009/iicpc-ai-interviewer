@@ -176,6 +176,16 @@ Candidate ID breaks ties. These weights are simple and visible; they are not a c
 
 Requirements: Python 3.9+ and Git. No third-party Python packages are needed.
 
+### See the complete workflow with fictional data
+
+From the repository root, run:
+
+```bash
+python -m tools.demo
+```
+
+The demo creates a temporary toy repository and sample interview inputs, then prints the evidence brief, one question-and-answer turn, notes, report, and ranking. It does not use real candidate data or require the IICPC starter kit. The temporary files are removed when it finishes.
+
 ```bash
 # Run the unit suite
 python -m unittest discover -s tests -t .
