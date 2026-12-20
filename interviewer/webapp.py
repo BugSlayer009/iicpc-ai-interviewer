@@ -130,15 +130,19 @@ class Handler(BaseHTTPRequestHandler):
         files = tempfile.TemporaryDirectory(prefix="iicpc-session-")
         resume_path = os.path.join(files.name, "resume.txt")
         job_path = os.path.join(files.name, "job.txt")
-        with open(resume_path, "w", encoding="utf-8") as handle:
-            handle.write(resume_text)
-        with open(job_path, "w", encoding="utf-8") as handle:
-            handle.write(job_text)
-        copilot = Copilot()
-        brief = copilot.start(
-            resume={"text_path": resume_path},
-            repos=[{"name": repo_name, "url": repo_url or None, "path": repo_path}],
-            job_description={"path": job_path}, build_results=[], mode="copilot")
+        try:
+            with open(resume_path, "w", encoding="utf-8") as handle:
+                handle.write(resume_text)
+            with open(job_path, "w", encoding="utf-8") as handle:
+                handle.write(job_text)
+            copilot = Copilot()
+            brief = copilot.start(
+                resume={"text_path": resume_path},
+                repos=[{"name": repo_name, "url": repo_url or None, "path": repo_path}],
+                job_description={"path": job_path}, build_results=[], mode="copilot")
+        except Exception:
+            files.cleanup()
+            raise
         self.server.clear_session()
         self.server.session_files = files
         self.server.copilot = copilot
