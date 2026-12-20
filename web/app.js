@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const state = { active: false, pending: false, turns: 0, transcript: [], githubFacts: null, lastReport: null, recognition: null, listening: false,
-  mediaStream: null, recorder: null, recordingChunks: [], recordingBlob: null, recordingDownloaded: false, recordingStarted: 0, recordingTimer: null, recordingMime: "" };
+  mediaStream: null, recorder: null, recordingChunks: [], recordingBlob: null, recordingDownloaded: false, recordingStarted: 0, recordingTimer: null, recordingMime: "",
+  candidateId: "Candidate", mode: "copilot", focus: "project", durationMinutes: 30, secondsLeft: 1800, timer: null, timerPaused: false, sessionNotes: "" };
 
 if (window.location.protocol === "file:") {
   $("launch-warning").classList.remove("hidden");
@@ -36,7 +37,31 @@ function setLive(active) {
   $("end-session").disabled = !active;
   $("setup").classList.toggle("hidden", active);
   $("workspace").classList.toggle("hidden", !active);
+  $("session-clock").classList.toggle("hidden", !active);
+  $("pause-session").classList.toggle("hidden", !active);
 }
+
+function applySessionInfo(info) {
+  state.candidateId = info.candidate_id || "Candidate"; state.mode = info.mode || "copilot";
+  state.focus = info.focus || "project"; state.durationMinutes = Number(info.duration_minutes) || 30;
+  state.sessionNotes = info.session_notes || ""; $("private-notes").value = state.sessionNotes;
+  $("candidate-name").textContent = state.candidateId;
+  $("avatar").textContent = state.candidateId.trim().charAt(0).toUpperCase() || "C";
+  $("session-focus").textContent = state.focus.replaceAll("_", " ").toUpperCase();
+  $("speaker").value = state.mode === "ai_only" ? "candidate" : "interviewer";
+}
+function paintClock() {
+  $("session-clock").textContent = `${String(Math.floor(state.secondsLeft / 60)).padStart(2, "0")}:${String(state.secondsLeft % 60).padStart(2, "0")}`;
+  if (state.secondsLeft === 0) { clearInterval(state.timer); state.timer = null; $("session-clock").classList.add("time-expired"); $("pause-session").disabled = true; $("pause-session").textContent = "Time complete"; toast("Planned interview time is up. Review the report or end the session."); }
+}
+function startTimer() {
+  clearInterval(state.timer); state.secondsLeft = state.durationMinutes * 60; state.timerPaused = false;
+  $("pause-session").disabled = false; $("pause-session").textContent = "Pause timer"; $("session-clock").classList.remove("time-expired"); paintClock();
+  state.timer = setInterval(() => { if (!state.timerPaused && state.secondsLeft > 0) { state.secondsLeft -= 1; paintClock(); } }, 1000);
+}
+$("pause-session").addEventListener("click", () => {
+  state.timerPaused = !state.timerPaused; $("pause-session").textContent = state.timerPaused ? "Resume timer" : "Pause timer";
+});
 
 function updateSuggestion(item) {
   $("suggested-question").textContent = item.question || "No more planned questions. Review the report or ask a follow-up.";
@@ -147,19 +172,30 @@ async function nextSuggestion() {
   if (!state.active || state.pending) return;
   updateSuggestion(await api("suggest"));
 }
+async function activateAiQuestion() {
+  if (state.mode !== "ai_only" || state.pending) return;
+  const question = $("suggested-question").textContent.trim();
+  if (!question || question.startsWith("No more planned questions")) return;
+  await api("asked", { question }); state.pending = true;
+  addTranscript("interviewer", question); $("speaker").value = "candidate"; $("use-question").disabled = true;
+  $("suggested-reason").textContent = "AI-guided mode · type or dictate your response below.";
+}
 
 $("setup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = event.submitter || $("setup-form").querySelector('[type="submit"]'); button.disabled = true; button.textContent = "Preparing…";
   try {
     const result = await api("start", {
+      candidate_id: $("candidate-id").value, mode: $("interview-mode").value,
+      focus: $("interview-focus").value, duration_minutes: Number($("interview-duration").value),
       resume: $("resume").value, job: $("job").value,
       repo_name: $("repo-name").value, repo_path: $("repo-path").value,
       repo_url: $("repo-url").value, github_login: $("github-login").value,
       build_output: $("build-output").value
     });
     clearTranscript(); state.pending = false;
-    renderBrief(result.brief); state.githubFacts = result.github; renderGitHub(result.github); updateSuggestion(result.suggestion); setLive(true);
+    renderBrief(result.brief); applySessionInfo(result); startTimer(); state.githubFacts = result.github; renderGitHub(result.github); updateSuggestion(result.suggestion); setLive(true);
+    if (state.mode === "ai_only") await activateAiQuestion();
     toast("Evidence brief ready. Check the source notes as you interview.");
   } catch (error) { toast(error.message); }
   finally { button.disabled = false; button.innerHTML = 'Prepare interview <span>↗</span>'; }
@@ -190,6 +226,7 @@ $("turn-form").addEventListener("submit", async (event) => {
       renderNotes(await api("notes"));
       toast(feedback.assessment || "Answer saved with its citation.");
       await nextSuggestion();
+      if (state.mode === "ai_only") await activateAiQuestion();
     }
     $("turn-text").value = "";
   } catch (error) { toast(error.message); }
@@ -202,12 +239,19 @@ $("suggest-next").addEventListener("click", async () => {
 $("refresh-notes").addEventListener("click", async () => {
   try { renderNotes(await api("notes")); toast("Evidence notes refreshed."); } catch (error) { toast(error.message); }
 });
+$("save-notes").addEventListener("click", async () => {
+  try {
+    await api("session-note", { notes: $("private-notes").value }); state.sessionNotes = $("private-notes").value;
+    $("notes-saved").textContent = "Saved locally"; toast("Private interviewer notes saved in this local session.");
+  } catch (error) { toast(error.message); }
+});
+$("private-notes").addEventListener("input", () => { $("notes-saved").textContent = "Unsaved changes"; });
 
 $("end-session").addEventListener("click", async () => {
   if (state.recorder?.state === "recording") { stopRecording(); toast("Recording stopped. Download it before ending the interview."); return; }
   if (state.recordingBlob?.size && !state.recordingDownloaded) { toast("Download the local recording before ending this interview."); return; }
   stopMic();
-  try { await api("stop"); releaseMedia(); setLive(false); state.pending = false; state.githubFacts = null; clearTranscript(); toast("Session ended. The local session files were removed."); }
+  try { await api("stop"); releaseMedia(); clearInterval(state.timer); state.timer = null; setLive(false); state.pending = false; state.githubFacts = null; clearTranscript(); toast("Session ended. The local session files were removed."); }
   catch (error) { toast(error.message); }
 });
 
@@ -221,9 +265,9 @@ function releaseMedia() {
   $("camera-view").srcObject = null; $("camera-view").classList.add("hidden");
   $("camera-preview").textContent = "Enable camera preview";
 }
-async function getMedia(video) {
+async function getMedia(video, audio = true) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser does not support camera or microphone capture. Typed turns remain available.");
-  try { return await navigator.mediaDevices.getUserMedia({ audio: true, video: video ? { width: { ideal: 1280 }, height: { ideal: 720 } } : false }); }
+  try { return await navigator.mediaDevices.getUserMedia({ audio, video: video ? { width: { ideal: 1280 }, height: { ideal: 720 } } : false }); }
   catch (error) {
     const messages = { NotAllowedError: "Device permission was denied. Allow microphone/camera access in the browser, or continue with typed turns.",
       NotFoundError: "The requested microphone or camera was not found.", NotReadableError: "The microphone or camera is busy or unavailable." };
@@ -239,7 +283,7 @@ function stopRecording() {
 $("camera-preview").addEventListener("click", async () => {
   if (state.mediaStream?.getVideoTracks().some((track) => track.readyState === "live")) { releaseMedia(); return; }
   try {
-    state.mediaStream = await getMedia(true); $("camera-view").srcObject = state.mediaStream;
+    state.mediaStream = await getMedia(true, false); $("camera-view").srcObject = state.mediaStream;
     $("camera-view").classList.remove("hidden"); $("camera-preview").textContent = "Turn camera off";
     toast("Camera preview is on. Video is not recording unless you start a recording.");
   } catch (error) { toast(error.message); }
@@ -252,12 +296,14 @@ $("record-button").addEventListener("click", async () => {
     if (!state.mediaStream || !state.mediaStream.getAudioTracks().some((track) => track.readyState === "live")) {
       const cameraOn = Boolean(state.mediaStream?.getVideoTracks().some((track) => track.readyState === "live"));
       const oldVideo = cameraOn ? state.mediaStream.getVideoTracks() : [];
-      const fresh = await getMedia(cameraOn);
+      const fresh = await getMedia(false, true);
       if (cameraOn) { oldVideo.forEach((track) => fresh.addTrack(track)); }
       state.mediaStream = fresh;
       if (cameraOn) $("camera-view").srcObject = fresh;
     }
-    const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "audio/webm;codecs=opus", "video/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+    const hasVideo = state.mediaStream.getVideoTracks().some((track) => track.readyState === "live");
+    const preferredTypes = hasVideo ? ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/mp4"] : ["audio/webm;codecs=opus", "audio/mp4"];
+    const mime = [...preferredTypes, "audio/webm;codecs=opus", "video/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
     state.recordingMime = mime || ""; state.recordingChunks = []; state.recordingBlob = null; state.recordingDownloaded = false;
     state.recorder = new MediaRecorder(state.mediaStream, mime ? { mimeType: mime } : undefined);
     state.recorder.ondataavailable = (event) => { if (event.data?.size) state.recordingChunks.push(event.data); };
@@ -268,10 +314,12 @@ $("record-button").addEventListener("click", async () => {
       $("save-recording").disabled = !state.recordingBlob.size;
       $("recording-state").textContent = state.recordingBlob.size ? `Ready to download · ${(state.recordingBlob.size / 1048576).toFixed(1)} MB · local only` : "No media captured";
       $("record-button").disabled = false; $("record-button").textContent = "Start recording";
+      $("camera-preview").disabled = false;
       releaseMedia();
     };
     state.recorder.start(1000); state.recordingStarted = Date.now();
     $("recording-state").textContent = "Recording · local browser only"; $("record-button").textContent = "Stop recording";
+    $("camera-preview").disabled = true;
     $("save-recording").disabled = true;
     state.recordingTimer = setInterval(() => { $("recording-time").textContent = formatRecordingTime(Math.floor((Date.now() - state.recordingStarted) / 1000)); }, 500);
   } catch (error) { releaseMedia(); toast(error.message || "Could not start the recording."); }
@@ -395,7 +443,9 @@ $("export-session").addEventListener("click", async () => {
 });
 $("download-report").addEventListener("click", () => {
   if (!state.lastReport) return;
-  const blob = new Blob([JSON.stringify({ report: state.lastReport, transcript: state.transcript, github_repository_context: state.githubFacts }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ candidate_id: state.candidateId, interview_mode: state.mode, focus: state.focus,
+    duration_minutes: state.durationMinutes, private_interviewer_notes: $("private-notes").value, report: state.lastReport,
+    transcript: state.transcript, github_repository_context: state.githubFacts }, null, 2)], { type: "application/json" });
   const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "iicpc-interview-session.json"; link.click(); URL.revokeObjectURL(link.href);
 });
 
@@ -404,7 +454,7 @@ window.addEventListener("beforeunload", () => { if (state.listening) stopMic(); 
 if (window.location.protocol !== "file:") {
   api("status", undefined, "GET").then(async (session) => {
     if (!session.active) return;
-    renderBrief(session.brief); state.githubFacts = session.github; renderGitHub(session.github);
+    renderBrief(session.brief); applySessionInfo(session); startTimer(); state.githubFacts = session.github; renderGitHub(session.github);
     restoreTranscript(session.transcript); state.pending = session.pending;
     updateSuggestion(session.suggestion); setLive(true);
     try { renderNotes(await api("notes")); } catch (error) { toast(error.message); }
