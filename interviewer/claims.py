@@ -11,7 +11,7 @@ def _terms(text):
 
 
 def check_claim(repo, claim, cite):
-    """Return verified, contradicted, or unclear. Absence of a match is never contradiction."""
+    """Return verified or unverifiable. Absence of a match is never contradiction."""
     lines = []
     for path in sorted(cite._repos.get(repo, "") and _tracked_text_paths(cite, repo) or []):
         content = cite.file_lines(repo, path) or []
@@ -26,7 +26,7 @@ def check_claim(repo, claim, cite):
     if lines:
         best = lines[:3]
         return "verified", keep(*(x[3] for x in best))
-    return "unclear", []
+    return "unverifiable", []
 
 
 def _tracked_text_paths(cite, repo):
