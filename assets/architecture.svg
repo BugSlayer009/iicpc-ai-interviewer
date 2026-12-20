@@ -1,14 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="390" viewBox="0 0 1120 390" role="img" aria-labelledby="title desc">
-  <title id="title">Evidence-grounded interviewer architecture</title><desc id="desc">Local candidate inputs flow through parsers and a citation verifier into an interview planner and report.</desc>
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10182b"/><stop offset="1" stop-color="#142e3b"/></linearGradient><linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#42e8c4"/><stop offset="1" stop-color="#57a8ff"/></linearGradient><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#77cbbb" stroke-width="1.7"/></marker></defs>
-  <rect width="1120" height="390" rx="26" fill="url(#bg)"/><text x="42" y="48" fill="#f4fbff" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="700">A clear path from project evidence to interview insight</text><text x="42" y="73" fill="#a5bdc9" font-family="Segoe UI,Arial,sans-serif" font-size="13">Local-only analysis · read-only repositories · checked citations</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="430" viewBox="0 0 1240 430" role="img" aria-labelledby="title desc">
+  <title id="title">IICPC AI Interviewer architecture</title>
+  <desc id="desc">Interviewer inputs pass through a local browser room and deterministic Python evidence engine. Citations and the interview report return to the interviewer. Public GitHub context is optional.</desc>
+  <defs>
+    <linearGradient id="surface" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#182326"/><stop offset="1" stop-color="#131d1f"/></linearGradient>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#77d3b4" stroke-width="1.5"/></marker>
+    <marker id="soft-arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#647872" stroke-width="1.4"/></marker>
+  </defs>
+  <rect width="1240" height="430" rx="22" fill="#101719"/>
+  <text x="40" y="48" fill="#e6eeeb" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="650">One local session, from sources to reviewable evidence</text>
+  <text x="40" y="74" fill="#94a5a2" font-family="Segoe UI,Arial,sans-serif" font-size="13">Read-only repository inspection · checked citations · interviewer-owned decisions</text>
+
   <g font-family="Segoe UI,Arial,sans-serif">
-    <g><rect x="42" y="125" width="185" height="132" rx="16" fill="#1b2b40" stroke="#426078"/><circle cx="70" cy="154" r="15" fill="url(#accent)"/><text x="70" y="159" text-anchor="middle" fill="#0b1b26" font-size="13" font-weight="700">01</text><text x="63" y="194" fill="#f2f7fa" font-size="16" font-weight="700">Local inputs</text><text x="63" y="220" fill="#b6cbd4" font-size="12">Resume · job · Git</text><text x="63" y="240" fill="#b6cbd4" font-size="12">Build and run logs</text></g>
-    <g><rect x="274" y="125" width="185" height="132" rx="16" fill="#1b2b40" stroke="#426078"/><circle cx="302" cy="154" r="15" fill="url(#accent)"/><text x="302" y="159" text-anchor="middle" fill="#0b1b26" font-size="13" font-weight="700">02</text><text x="295" y="194" fill="#f2f7fa" font-size="16" font-weight="700">Fact extraction</text><text x="295" y="220" fill="#b6cbd4" font-size="12">Claims · history · code</text><text x="295" y="240" fill="#b6cbd4" font-size="12">Build diagnosis</text></g>
-    <g><rect x="506" y="125" width="185" height="132" rx="16" fill="#173743" stroke="#39c9ac" stroke-width="1.5"/><circle cx="534" cy="154" r="15" fill="url(#accent)"/><text x="534" y="159" text-anchor="middle" fill="#0b1b26" font-size="13" font-weight="700">03</text><text x="527" y="194" fill="#f2f7fa" font-size="16" font-weight="700">Citation check</text><text x="527" y="220" fill="#b6cbd4" font-size="12">Every quote verified</text><text x="527" y="240" fill="#b6cbd4" font-size="12">Unknown stays unknown</text></g>
-    <g><rect x="738" y="125" width="150" height="132" rx="16" fill="#1b2b40" stroke="#426078"/><circle cx="766" cy="154" r="15" fill="url(#accent)"/><text x="766" y="159" text-anchor="middle" fill="#0b1b26" font-size="13" font-weight="700">04</text><text x="759" y="194" fill="#f2f7fa" font-size="16" font-weight="700">Interview</text><text x="759" y="220" fill="#b6cbd4" font-size="12">Ask · record</text><text x="759" y="240" fill="#b6cbd4" font-size="12">Review · adapt</text></g>
-    <g><rect x="935" y="125" width="145" height="132" rx="16" fill="#1b2b40" stroke="#426078"/><circle cx="963" cy="154" r="15" fill="url(#accent)"/><text x="963" y="159" text-anchor="middle" fill="#0b1b26" font-size="13" font-weight="700">05</text><text x="956" y="194" fill="#f2f7fa" font-size="16" font-weight="700">Report</text><text x="956" y="220" fill="#b6cbd4" font-size="12">Evidence + levels</text><text x="956" y="240" fill="#b6cbd4" font-size="12">Stable ranking</text></g>
+    <g>
+      <rect x="40" y="112" width="242" height="230" rx="13" fill="url(#surface)" stroke="#2a393b"/>
+      <circle cx="66" cy="140" r="13" fill="#c9f36a"/><text x="66" y="145" text-anchor="middle" fill="#101719" font-size="11" font-weight="700">01</text>
+      <text x="88" y="145" fill="#e6eeeb" font-size="15" font-weight="650">Interviewer inputs</text>
+      <text x="60" y="184" fill="#77d3b4" font-size="11" font-weight="600">CONTEXT</text>
+      <text x="60" y="207" fill="#d3ddd8" font-size="12">Resume and role text</text>
+      <text x="60" y="228" fill="#d3ddd8" font-size="12">Local Git repository path</text>
+      <text x="60" y="249" fill="#d3ddd8" font-size="12">Optional build/test output</text>
+      <line x1="60" y1="269" x2="262" y2="269" stroke="#2a393b"/>
+      <text x="60" y="293" fill="#94a5a2" font-size="11">The interviewer selects what</text>
+      <text x="60" y="310" fill="#94a5a2" font-size="11">the local room reviews.</text>
+    </g>
+    <g>
+      <rect x="322" y="112" width="242" height="230" rx="13" fill="url(#surface)" stroke="#2a393b"/>
+      <circle cx="348" cy="140" r="13" fill="#c9f36a"/><text x="348" y="145" text-anchor="middle" fill="#101719" font-size="11" font-weight="700">02</text>
+      <text x="370" y="145" fill="#e6eeeb" font-size="15" font-weight="650">Local interview room</text>
+      <text x="342" y="184" fill="#77d3b4" font-size="11" font-weight="600">BROWSER + PYTHON</text>
+      <text x="342" y="207" fill="#d3ddd8" font-size="12">HTML · CSS · JavaScript</text>
+      <text x="342" y="228" fill="#d3ddd8" font-size="12">Loopback JSON API</text>
+      <text x="342" y="249" fill="#d3ddd8" font-size="12">One in-memory session</text>
+      <line x1="342" y1="269" x2="544" y2="269" stroke="#2a393b"/>
+      <text x="342" y="293" fill="#94a5a2" font-size="11">Transcript stays local; refresh</text>
+      <text x="342" y="310" fill="#94a5a2" font-size="11">restores it while server runs.</text>
+    </g>
+    <g>
+      <rect x="604" y="112" width="308" height="230" rx="13" fill="#172426" stroke="#77d3b4" stroke-width="1.3"/>
+      <circle cx="630" cy="140" r="13" fill="#c9f36a"/><text x="630" y="145" text-anchor="middle" fill="#101719" font-size="11" font-weight="700">03</text>
+      <text x="652" y="145" fill="#e6eeeb" font-size="15" font-weight="650">Deterministic evidence core</text>
+      <text x="624" y="184" fill="#c9f36a" font-size="11" font-weight="600">PARSE · INSPECT · VERIFY</text>
+      <text x="624" y="207" fill="#d3ddd8" font-size="12">Resume claims and job requirements</text>
+      <text x="624" y="228" fill="#d3ddd8" font-size="12">Git history, provenance and logs</text>
+      <text x="624" y="249" fill="#d3ddd8" font-size="12">Cite validates every source reference</text>
+      <line x1="624" y1="269" x2="892" y2="269" stroke="#2a393b"/>
+      <text x="624" y="293" fill="#94a5a2" font-size="11">No hosted model. Candidate code</text>
+      <text x="624" y="310" fill="#94a5a2" font-size="11">and build commands are not run.</text>
+    </g>
+    <g>
+      <rect x="952" y="112" width="248" height="230" rx="13" fill="url(#surface)" stroke="#2a393b"/>
+      <circle cx="978" cy="140" r="13" fill="#c9f36a"/><text x="978" y="145" text-anchor="middle" fill="#101719" font-size="11" font-weight="700">04</text>
+      <text x="1000" y="145" fill="#e6eeeb" font-size="15" font-weight="650">Review and report</text>
+      <text x="972" y="184" fill="#77d3b4" font-size="11" font-weight="600">HUMAN REVIEW</text>
+      <text x="972" y="207" fill="#d3ddd8" font-size="12">Source-linked evidence brief</text>
+      <text x="972" y="228" fill="#d3ddd8" font-size="12">Question and answer notes</text>
+      <text x="972" y="249" fill="#d3ddd8" font-size="12">Readable report + JSON export</text>
+      <line x1="972" y1="269" x2="1180" y2="269" stroke="#2a393b"/>
+      <text x="972" y="293" fill="#94a5a2" font-size="11">Unverified stays unverified;</text>
+      <text x="972" y="310" fill="#94a5a2" font-size="11">the tool does not decide hiring.</text>
+    </g>
   </g>
-  <g fill="none" stroke="#77cbbb" stroke-width="2" marker-end="url(#arrow)"><path d="M227 191H267"/><path d="M459 191H499"/><path d="M691 191H731"/><path d="M888 191H928"/></g>
-  <rect x="42" y="300" width="1038" height="48" rx="13" fill="#13283a" stroke="#254458"/><circle cx="68" cy="324" r="6" fill="#42e8c4"/><text x="84" y="329" fill="#c3d6dc" font-family="Segoe UI,Arial,sans-serif" font-size="13">Inputs remain read-only</text><circle cx="347" cy="324" r="6" fill="#57a8ff"/><text x="363" y="329" fill="#c3d6dc" font-family="Segoe UI,Arial,sans-serif" font-size="13">Candidate code is never executed</text><circle cx="727" cy="324" r="6" fill="#ffc66d"/><text x="743" y="329" fill="#c3d6dc" font-family="Segoe UI,Arial,sans-serif" font-size="13">Each conclusion keeps its evidence nearby</text>
+
+  <path d="M282 224H315" fill="none" stroke="#77d3b4" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M564 224H597" fill="none" stroke="#77d3b4" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M912 224H945" fill="none" stroke="#77d3b4" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="604" y="365" width="308" height="40" rx="9" fill="#151f21" stroke="#354541" stroke-dasharray="4 4"/>
+  <text x="624" y="390" fill="#94a5a2" font-family="Segoe UI,Arial,sans-serif" font-size="11">Optional: public GitHub repository metadata</text>
+  <path d="M476 342V384H595" fill="none" stroke="#647872" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#soft-arrow)"/>
+  <text x="40" y="390" fill="#71827c" font-family="Segoe UI,Arial,sans-serif" font-size="10">Session text uses temporary files; transcript and core state use local process memory.</text>
 </svg>
+
