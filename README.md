@@ -169,7 +169,7 @@ Candidate ID breaks ties. These weights are simple and visible; they are not a c
 - Repository content is inspected as data. The interviewer does not execute candidate code or build commands.
 - AI-directed text found in a repository may be reported as a provenance signal; it does not control the interviewer or ranking logic.
 - Git history and author names do not prove personal authorship. They are one source of context and must be checked with the interview.
-- The system makes no hosted model/API calls. Runtime analysis uses the Python standard library and local Git.
+- The system makes no hosted model calls. Interview analysis uses the Python standard library and local Git; the live room may query public GitHub metadata when the interviewer supplies a repository URL.
 - No score should be used alone to make a hiring decision.
 
 ## Run locally
@@ -188,7 +188,9 @@ The room tries ports 8765 through 8770 and prints the selected address. Paste th
 
 The server listens on loopback and temporarily writes the supplied resume and job text while the session is active; ending the session removes those files. Transcript entries stay in the browser unless the interviewer downloads the report. Microphone transcription depends on browser support. If on-device recognition is unavailable, the UI requires an explicit opt-in before using the browser's online speech service. Typed transcript entry is always available. Speaker selection is manual; automatic speaker separation is not built yet.
 
-This is the first product slice. It currently checks a supplied local Git repository. It does not fetch GitHub star counts, authenticate to LinkedIn, or prove that someone authored code. A missing match is **unverified**, not a finding of dishonesty. Human interviewers must review evidence and make all hiring decisions.
+When you supply a public GitHub repository URL, the app also queries GitHub's public REST API for repository metadata and contributor statistics. It sends the repository URL and optional GitHub login to GitHub, never the resume or transcript. Statistics are date-stamped; GitHub may return contributor data as still processing. GitHub's contributor totals exclude merge commits and empty commits. Stars measure popularity, and a contributor login match does not prove account identity or authorship.
+
+This is the first product slice. It currently checks one supplied local Git repository and reads public GitHub metadata when a URL is provided. It does not authenticate to LinkedIn or prove that someone authored code. A missing match is **unverified**, not a finding of dishonesty. Human interviewers must review evidence and make all hiring decisions.
 
 ### See the complete workflow with fictional data
 
