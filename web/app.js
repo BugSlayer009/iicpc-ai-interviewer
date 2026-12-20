@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const state = { active: false, pending: false, turns: 0, transcript: [], lastReport: null, recognition: null, listening: false };
+const state = { active: false, pending: false, turns: 0, transcript: [], githubFacts: null, lastReport: null, recognition: null, listening: false };
 
 async function api(path, body) {
   const response = await fetch(`/api/${path}`, {
@@ -92,6 +92,36 @@ function renderNotes(notes) {
   }
 }
 
+function renderGitHub(facts) {
+  const card = $("github-facts"); card.replaceChildren();
+  const source = $("github-source");
+  if (!facts || !facts.available) {
+    source.classList.add("hidden");
+    card.append(textNode("p", "github-unavailable", facts?.reason || "No public repository data available."));
+    return;
+  }
+  source.href = facts.source_url; source.classList.remove("hidden");
+  const contributorTotal = facts.contributor_stats === "available" ? facts.total_contributor_commits
+    : facts.contributor_stats === "processing" ? "Processing" : "Unavailable";
+  const candidateCommits = facts.candidate_login_commits === null
+    ? (facts.candidate_login ? "Not listed" : "No login supplied") : facts.candidate_login_commits;
+  const rows = [
+    ["Stars", facts.stars], ["Forks", facts.forks], ["Watchers", facts.watchers],
+    ["Open issues + PRs", facts.open_issues_and_pull_requests], ["Contributor commits", contributorTotal],
+    [facts.candidate_login ? `${facts.candidate_login} commits` : "Candidate login commits", candidateCommits]
+  ];
+  const grid = document.createElement("div"); grid.className = "github-metrics";
+  for (const [label, value] of rows) {
+    const metric = document.createElement("div"); metric.className = "github-metric";
+    metric.append(textNode("span", "github-metric-label", label), textNode("strong", "github-metric-value", value === null ? "—" : String(value)));
+    grid.append(metric);
+  }
+  card.append(grid);
+  const meta = `${facts.language || "Language not set"} · default branch ${facts.default_branch || "unknown"} · pushed ${facts.last_push_at ? new Date(facts.last_push_at).toLocaleDateString() : "unknown"}`;
+  card.append(textNode("p", "github-meta", meta));
+  card.append(textNode("p", "github-meta", `Snapshot: ${facts.retrieved_at} · Contributor totals may be processing. Login match: ${facts.candidate_login_status}.`));
+}
+
 async function nextSuggestion() {
   if (!state.active || state.pending) return;
   updateSuggestion(await api("suggest"));
@@ -104,10 +134,10 @@ $("setup-form").addEventListener("submit", async (event) => {
     const result = await api("start", {
       resume: $("resume").value, job: $("job").value,
       repo_name: $("repo-name").value, repo_path: $("repo-path").value,
-      repo_url: $("repo-url").value
+      repo_url: $("repo-url").value, github_login: $("github-login").value
     });
     clearTranscript(); state.pending = false;
-    renderBrief(result.brief); updateSuggestion(result.suggestion); setLive(true);
+    renderBrief(result.brief); state.githubFacts = result.github; renderGitHub(result.github); updateSuggestion(result.suggestion); setLive(true);
     toast("Evidence brief ready. Check the source notes as you interview.");
   } catch (error) { toast(error.message); }
   finally { button.disabled = false; button.innerHTML = 'Prepare interview <span>↗</span>'; }
@@ -152,7 +182,7 @@ $("refresh-notes").addEventListener("click", async () => {
 
 $("end-session").addEventListener("click", async () => {
   stopMic();
-  try { await api("stop"); setLive(false); state.pending = false; clearTranscript(); toast("Session ended. The local session files were removed."); }
+  try { await api("stop"); setLive(false); state.pending = false; state.githubFacts = null; clearTranscript(); toast("Session ended. The local session files were removed."); }
   catch (error) { toast(error.message); }
 });
 
@@ -199,7 +229,7 @@ $("export-session").addEventListener("click", async () => {
 });
 $("download-report").addEventListener("click", () => {
   if (!state.lastReport) return;
-  const blob = new Blob([JSON.stringify({ report: state.lastReport, transcript: state.transcript }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ report: state.lastReport, transcript: state.transcript, github_repository_context: state.githubFacts }, null, 2)], { type: "application/json" });
   const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "iicpc-interview-session.json"; link.click(); URL.revokeObjectURL(link.href);
 });
 
