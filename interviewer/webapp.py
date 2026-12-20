@@ -25,11 +25,15 @@ class InterviewServer(ThreadingHTTPServer):
         self.session_files = None
         self.pending_question = False
         self.github_facts = None
+        self.brief = None
+        self.transcript = []
 
     def clear_session(self):
         self.copilot = None
         self.pending_question = False
         self.github_facts = None
+        self.brief = None
+        self.transcript = []
         if self.session_files:
             self.session_files.cleanup()
             self.session_files = None
@@ -62,7 +66,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/api/status":
-            self.send_json(200, {"active": self.server.copilot is not None})
+            active = self.server.copilot is not None
+            self.send_json(200, {"active": active, "brief": self.server.brief,
+                                "suggestion": self.server.copilot.suggest() if active else None,
+                                "github": self.server.github_facts, "pending": self.server.pending_question,
+                                "transcript": self.server.transcript})
             return
         if path not in ("/", "/index.html", "/app.js", "/styles.css"):
             self.send_error(404)
@@ -109,13 +117,16 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Question cannot be empty")
             self.server.pending_question = True
             copilot.asked(question)
+            self.server.transcript.append({"speaker": "interviewer", "text": question})
             return {"saved": True}
         if path == "/api/record":
             answer = str(payload.get("answer", "")).strip()
             if not self.server.pending_question:
                 raise RuntimeError("Record a question before its answer")
             self.server.pending_question = False
-            return copilot.record(answer)
+            result = copilot.record(answer)
+            self.server.transcript.append({"speaker": "candidate", "text": answer})
+            return result
         if path == "/api/notes":
             return copilot.notes()
         if path == "/api/report":
@@ -129,6 +140,7 @@ class Handler(BaseHTTPRequestHandler):
         repo_path = str(payload.get("repo_path", "")).strip()
         repo_url = str(payload.get("repo_url", "")).strip()
         github_login = str(payload.get("github_login", "")).strip()
+        build_output = str(payload.get("build_output", "")).strip()
         if not resume_text or not job_text or not repo_name or not repo_path:
             raise ValueError("Resume, job description, repository name, and local repository path are required")
         if not os.path.isdir(repo_path):
@@ -141,17 +153,26 @@ class Handler(BaseHTTPRequestHandler):
                 handle.write(resume_text)
             with open(job_path, "w", encoding="utf-8") as handle:
                 handle.write(job_text)
+            build_results = []
+            if build_output:
+                log_path = os.path.join(files.name, "build-output.txt")
+                with open(log_path, "w", encoding="utf-8") as handle:
+                    handle.write(build_output[:512 * 1024])
+                build_results.append({"repo": repo_name, "status": "provided output", "build_command": "pasted by interviewer",
+                                      "build_log_path": log_path, "run_output_path": None})
             copilot = Copilot()
             brief = copilot.start(
                 resume={"text_path": resume_path},
                 repos=[{"name": repo_name, "url": repo_url or None, "path": repo_path}],
-                job_description={"path": job_path}, build_results=[], mode="copilot")
+                job_description={"path": job_path}, build_results=build_results, mode="copilot")
         except Exception:
             files.cleanup()
             raise
         self.server.clear_session()
         self.server.session_files = files
         self.server.copilot = copilot
+        self.server.brief = brief
+        self.server.transcript = []
         self.server.github_facts = public_repository_facts(repo_url, github_login) if repo_url else {
             "available": False, "reason": "No public GitHub repository URL was supplied."}
         return {"brief": brief, "suggestion": copilot.suggest(), "github": self.server.github_facts}
