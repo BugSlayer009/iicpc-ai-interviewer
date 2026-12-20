@@ -1,15 +1,20 @@
-"""Every threshold the system uses lives here, with where it came from.
+"""Explicit, inspectable heuristics used by the deterministic interviewer.
 
-The report must declare each heuristic: raw value, threshold, verdict, source. Keeping them in one
-file lets the report print this table automatically. Replace the sources marked [calibrate] with
-your own numbers from your synthetic candidates before you submit.
+The values are engineering choices, not empirically calibrated thresholds. Reports disclose the
+relevant threshold and its source so reviewers can see what a signal means and where it is weak.
 """
 
 BULK_COMMIT_SHARE = 0.8      # share of all added lines that arrived in one commit
 BULK_MAX_COMMITS = 3         # ... in a history with at most this many commits
 PERIOD_GRACE_MONTHS = 1      # commits this many months after the resume period count as late
+RANK_POINTS_OVERALL = 5
+RANK_POINTS_PROJECT = 4
+RANK_POINTS_SKILL = 2
+RANK_POINTS_JOB_FIT = 3
+CLAIM_MIN_OVERLAP = 3        # distinct meaningful words on one tracked line
+ANSWER_MIN_WORDS = 4         # shorter answers remain unscored
+ANSWER_MECHANISM_MARKERS = frozenset(("then", "because", "request", "function", "calls", "stores", "reads", "writes", "returns", "database", "api", "event", "flow", "first", "next"))
+ANSWER_REASON_MARKERS = frozenset(("because", "trade-off", "tradeoff", "alternative", "instead", "chosen", "cost", "benefit", "why"))
+ANSWER_ADAPT_MARKERS = frozenset(("would", "adapt", "extend", "scale", "constraint", "changed", "future"))
 
-SOURCES = {
-    "bulk_commit_share": "[calibrate: compute on all repositories you have; genuine ones should be far below]",
-    "period_grace_months": "[calibrate: choose from your synthetic candidates]",
-}
+
