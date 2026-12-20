@@ -1,0 +1,3 @@
+# Class-mode entry for the harness. The harness runs this file on its own, so it only imports the package.
+#   python3 -m harness run --class entry.py:Copilot --candidate candidates/candidate_01 --script ...
+from interviewer.copilot import Copilot  # noqa: F401
