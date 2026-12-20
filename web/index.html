@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101719">
+  <meta name="description" content="A private, evidence-first workspace for structured technical interviews and project claim review.">
   <title>IICPC · Interview Room</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="./styles.css?v=4">
 </head>
 <body>
   <header class="topbar">
@@ -65,7 +66,7 @@
       </div>
 
       <aside class="workspace-side">
-        <section class="panel candidate-card"><div class="candidate-avatar" id="avatar">C</div><div><span class="step-tag">CANDIDATE · <b id="session-focus">PROJECT</b></span><h2 id="candidate-name">Candidate</h2><p id="candidate-summary">Evidence brief is ready for review</p></div></section>
+        <section class="panel candidate-card"><div class="candidate-avatar" id="avatar">C</div><div><span class="step-tag">CANDIDATE · <span id="session-mode">HUMAN LED</span> · <b id="session-focus">PROJECT</b></span><h2 id="candidate-name">Candidate</h2><p id="candidate-summary">Evidence brief is ready for review</p></div></section>
         <section class="panel github-panel"><div class="panel-header"><div><span class="step-tag">PUBLIC SOURCE · GITHUB API</span><h2>Repository context</h2></div><a id="github-source" class="source-link hidden" href="#" target="_blank" rel="noopener noreferrer">Source ↗</a></div><div id="github-facts" class="github-facts"><p>GitHub facts appear here when a public repository URL is supplied.</p></div><p class="github-caveat">Stars are popularity context. A matching contributor login does not verify identity or ownership.</p></section>
         <section class="panel evidence-panel"><div class="panel-header"><div><span class="step-tag">03 / VERIFY</span><h2>Evidence desk</h2></div><button id="refresh-notes" class="icon-button" title="Refresh notes">↻</button></div><div id="evidence-summary" class="evidence-summary"></div><div id="claims-list" class="claims-list"></div><div class="evidence-footnote"><span>i</span> “Unverified” means the available source did not establish the claim. It does not mean the claim is false.</div></section>
         <section class="panel interviewer-notes"><div class="panel-header"><div><span class="step-tag">PRIVATE · INTERVIEWER ONLY</span><h2>Working notes</h2></div><span id="notes-saved" class="speech-state">Saved locally</span></div><textarea id="private-notes" rows="5" maxlength="10000" placeholder="Capture observations or follow-up topics. These notes are saved only in this local server session."></textarea><button id="save-notes" class="button button-small" type="button">Save notes</button></section>
@@ -75,7 +76,7 @@
     <dialog id="report-dialog" class="report-dialog"><div class="dialog-head"><div><span class="step-tag">INTERVIEW SUMMARY</span><h2>Session report</h2></div><button id="close-report" class="icon-button" aria-label="Close report">×</button></div><div id="report-content" class="report-content"></div><details class="report-raw"><summary>View raw report data</summary><pre id="report-json"></pre></details><button id="download-report" class="button button-primary">Download JSON <span>↓</span></button></dialog>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </main>
-  <script src="app.js" defer></script>
+  <script src="./app.js?v=4" defer></script>
 </body>
 </html>
 
