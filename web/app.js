@@ -47,6 +47,7 @@ function applySessionInfo(info) {
   state.sessionNotes = info.session_notes || ""; $("private-notes").value = state.sessionNotes;
   $("candidate-name").textContent = state.candidateId;
   $("avatar").textContent = state.candidateId.trim().charAt(0).toUpperCase() || "C";
+  $("session-mode").textContent = state.mode === "ai_only" ? "AI GUIDED" : "HUMAN LED";
   $("session-focus").textContent = state.focus.replaceAll("_", " ").toUpperCase();
   $("speaker").value = state.mode === "ai_only" ? "candidate" : "interviewer";
 }
