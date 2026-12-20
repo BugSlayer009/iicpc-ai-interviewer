@@ -20,7 +20,7 @@
       <div class="privacy-note"><span class="lock">◈</span><span><b>Local interview workspace</b><small>Session stays in this browser and local server memory.</small></span></div>
     </section>
 
-    <section id="launch-warning" class="launch-warning hidden" role="alert"><span class="warning-mark">!</span><div><b>This page was opened as a file</b><p>That only shows the design; the interview service is not running. Close this tab and double-click <code>Open Interview Room.bat</code> in the <code>iicpc-ai-interviewer</code> folder. It starts the service and opens the working page.</p></div></section>
+    <section id="launch-warning" class="launch-warning hidden" role="alert"><span class="warning-mark">!</span><div><b>This page was opened as a file</b><p>The interview service is not running, so controls are unavailable. Close this tab and double-click <code>Open Interview Room.bat</code> in the <code>iicpc-ai-interviewer</code> folder to open the working app.</p></div></section>
 
     <section id="setup" class="setup-card">
       <div class="section-heading"><div><span class="step-tag">01 / PREPARE</span><h2>Candidate evidence</h2></div><p>Use a local repository clone so project files stay on this computer.</p></div>
@@ -60,7 +60,7 @@
         <section class="panel quick-report"><div class="panel-header"><div><span class="step-tag">04 / WRAP UP</span><h2>Session report</h2></div></div><p>Keep the questions, answer signals, and cited evidence together for the interviewer’s review.</p><button id="view-report" class="button button-outline">Review report <span>↗</span></button></section>
       </aside>
     </section>
-    <dialog id="report-dialog" class="report-dialog"><div class="dialog-head"><div><span class="step-tag">INTERVIEW SUMMARY</span><h2>Session report</h2></div><button id="close-report" class="icon-button" aria-label="Close report">×</button></div><pre id="report-json"></pre><button id="download-report" class="button button-primary">Download JSON <span>↓</span></button></dialog>
+    <dialog id="report-dialog" class="report-dialog"><div class="dialog-head"><div><span class="step-tag">INTERVIEW SUMMARY</span><h2>Session report</h2></div><button id="close-report" class="icon-button" aria-label="Close report">×</button></div><div id="report-content" class="report-content"></div><details class="report-raw"><summary>View raw report data</summary><pre id="report-json"></pre></details><button id="download-report" class="button button-primary">Download JSON <span>↓</span></button></dialog>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </main>
   <script src="app.js" defer></script>
