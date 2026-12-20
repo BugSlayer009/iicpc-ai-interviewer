@@ -6,10 +6,10 @@ if (window.location.protocol === "file:") {
   $("setup-form").querySelectorAll("input, textarea, button").forEach((control) => { control.disabled = true; });
 }
 
-async function api(path, body) {
+async function api(path, body, method = "POST") {
   const response = await fetch(`/api/${path}`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body || {})
+    method, headers: method === "POST" ? { "Content-Type": "application/json" } : {},
+    ...(method === "POST" ? { body: JSON.stringify(body || {}) } : {})
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "The local interview service could not complete that action.");
@@ -58,6 +58,13 @@ function clearTranscript() {
   state.transcript = []; state.turns = 0;
   $("turn-count").textContent = "0 turns";
   $("transcript").innerHTML = '<div class="transcript-empty"><span>◌</span><b>Your conversation appears here</b><small>Choose the current speaker, then use the mic or type a turn below.</small></div>';
+}
+
+function restoreTranscript(turns) {
+  clearTranscript();
+  for (const turn of turns || []) addTranscript(turn.speaker, turn.text);
+  state.turns = (turns || []).filter((turn) => turn.speaker === "candidate").length;
+  $("turn-count").textContent = `${state.turns} turn${state.turns === 1 ? "" : "s"}`;
 }
 
 function renderBrief(brief) {
@@ -139,7 +146,8 @@ $("setup-form").addEventListener("submit", async (event) => {
     const result = await api("start", {
       resume: $("resume").value, job: $("job").value,
       repo_name: $("repo-name").value, repo_path: $("repo-path").value,
-      repo_url: $("repo-url").value, github_login: $("github-login").value
+      repo_url: $("repo-url").value, github_login: $("github-login").value,
+      build_output: $("build-output").value
     });
     clearTranscript(); state.pending = false;
     renderBrief(result.brief); state.githubFacts = result.github; renderGitHub(result.github); updateSuggestion(result.suggestion); setLive(true);
@@ -239,4 +247,14 @@ $("download-report").addEventListener("click", () => {
 });
 
 window.addEventListener("beforeunload", () => { if (state.listening) stopMic(); });
+
+if (window.location.protocol !== "file:") {
+  api("status", undefined, "GET").then((session) => {
+    if (!session.active) return;
+    renderBrief(session.brief); state.githubFacts = session.github; renderGitHub(session.github);
+    restoreTranscript(session.transcript); state.pending = session.pending;
+    updateSuggestion(session.suggestion); setLive(true);
+    toast("Restored the active local interview session.");
+  }).catch(() => toast("Could not check the local interview session. Reload after starting the server."));
+}
 
