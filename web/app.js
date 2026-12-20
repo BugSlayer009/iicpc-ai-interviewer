@@ -1,0 +1,200 @@
+const $ = (id) => document.getElementById(id);
+const state = { active: false, pending: false, turns: 0, transcript: [], lastReport: null, recognition: null, listening: false };
+
+async function api(path, body) {
+  const response = await fetch(`/api/${path}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {})
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "The local interview service could not complete that action.");
+  return data;
+}
+
+function toast(message) {
+  const box = $("toast"); box.textContent = message; box.classList.add("visible");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => box.classList.remove("visible"), 2800);
+}
+
+function setLive(active) {
+  state.active = active;
+  $("session-status").textContent = active ? "SESSION LIVE · LOCAL" : "SESSION NOT STARTED";
+  document.querySelector(".status-dot").classList.toggle("live", active);
+  $("end-session").disabled = !active;
+  $("setup").classList.toggle("hidden", active);
+  $("workspace").classList.toggle("hidden", !active);
+}
+
+function updateSuggestion(item) {
+  $("suggested-question").textContent = item.question || "No more planned questions. Review the report or ask a follow-up.";
+  $("suggested-reason").textContent = item.reason || "The planned question limit has been reached.";
+  $("question-area").textContent = (item.area || "wrap up").replaceAll("_", " ").toUpperCase();
+  $("use-question").disabled = !item.question || state.pending;
+}
+
+function textNode(tag, className, text) {
+  const node = document.createElement(tag); node.className = className; node.textContent = text; return node;
+}
+
+function addTranscript(speaker, text) {
+  if (!state.transcript.length) $("transcript").replaceChildren();
+  const turn = { speaker, text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
+  state.transcript.push(turn);
+  const item = document.createElement("article"); item.className = `utterance ${speaker}`;
+  const meta = document.createElement("div"); meta.className = "utterance-meta";
+  const who = document.createElement("strong"); who.textContent = speaker === "interviewer" ? "INTERVIEWER" : "CANDIDATE";
+  meta.append(who, document.createTextNode(turn.time));
+  item.append(meta, textNode("p", "utterance-text", text));
+  $("transcript").append(item); $("transcript").scrollTop = $("transcript").scrollHeight;
+  return turn;
+}
+
+function renderBrief(brief) {
+  const name = brief.projects?.[0]?.name || "Candidate";
+  $("candidate-name").textContent = name;
+  $("avatar").textContent = name.trim().charAt(0).toUpperCase() || "C";
+  $("candidate-summary").textContent = brief.summary;
+  $("evidence-summary").textContent = `${brief.projects?.length || 0} project(s) reviewed · ${brief.projects?.reduce((n, p) => n + (p.claims?.length || 0), 0) || 0} resume claim(s) checked against supplied repositories.`;
+  const list = $("claims-list"); list.replaceChildren();
+  for (const project of brief.projects || []) {
+    for (const claim of project.claims || []) {
+      const card = document.createElement("article"); card.className = "claim-card";
+      card.append(textNode("p", "", claim.claim));
+      const foot = document.createElement("div"); foot.className = "claim-bottom";
+      const status = textNode("span", `claim-status ${claim.status}`, claim.status === "verified" ? "TEXT MATCH · REVIEW" : claim.status.toUpperCase());
+      const evidence = claim.evidence?.find((item) => item.type === "code");
+      const source = evidence ? `${evidence.path}:${evidence.start_line}` : "Resume source retained";
+      foot.append(status, textNode("span", "claim-source", source)); card.append(foot); list.append(card);
+    }
+    for (const statement of project.statements || []) {
+      const card = document.createElement("article"); card.className = "claim-card fact-card";
+      card.append(textNode("p", "", statement.text));
+      const types = [...new Set((statement.evidence || []).map((e) => e.type))].join(" · ") || "No source";
+      card.append(textNode("div", "claim-source", `REPOSITORY FACT · ${types}`)); list.append(card);
+    }
+  }
+  if (!list.children.length) list.append(textNode("p", "evidence-summary", "No project claims were found in the supplied resume text."));
+}
+
+function renderNotes(notes) {
+  const list = $("claims-list");
+  for (const note of notes.verified || []) {
+    const card = document.createElement("article"); card.className = "claim-card";
+    card.append(textNode("p", "", note.text));
+    card.append(textNode("div", "claim-source", `INTERVIEW NOTE · ${(note.evidence || []).map((e) => e.type).join(" · ")}`));
+    list.append(card);
+  }
+}
+
+async function nextSuggestion() {
+  if (!state.active || state.pending) return;
+  updateSuggestion(await api("suggest"));
+}
+
+$("setup-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = event.submitter; button.disabled = true; button.textContent = "Preparing…";
+  try {
+    const result = await api("start", {
+      resume: $("resume").value, job: $("job").value,
+      repo_name: $("repo-name").value, repo_path: $("repo-path").value,
+      repo_url: $("repo-url").value
+    });
+    renderBrief(result.brief); updateSuggestion(result.suggestion); setLive(true);
+    toast("Evidence brief ready. Check the source notes as you interview.");
+  } catch (error) { toast(error.message); }
+  finally { button.disabled = false; button.innerHTML = 'Prepare interview <span>↗</span>'; }
+});
+
+$("use-question").addEventListener("click", async () => {
+  const question = $("suggested-question").textContent.trim();
+  if (!question) return;
+  try {
+    await api("asked", { question }); state.pending = true;
+    addTranscript("interviewer", question); $("use-question").disabled = true;
+    toast("Question saved. Switch speaker to Candidate to record the answer.");
+  } catch (error) { toast(error.message); }
+});
+
+$("turn-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const text = $("turn-text").value.trim(); if (!text) return;
+  const speaker = $("speaker").value;
+  try {
+    if (speaker === "interviewer") {
+      await api("asked", { question: text }); state.pending = true;
+      addTranscript(speaker, text); toast("Interviewer question saved. Switch speaker to Candidate for the answer.");
+    } else {
+      const feedback = await api("record", { answer: text }); state.pending = false;
+      addTranscript(speaker, text); state.turns += 1; $("turn-count").textContent = `${state.turns} turn${state.turns === 1 ? "" : "s"}`;
+      renderNotes(await api("notes"));
+      toast(feedback.assessment || "Answer saved with its citation.");
+      await nextSuggestion();
+    }
+    $("turn-text").value = "";
+  } catch (error) { toast(error.message); }
+});
+
+$("suggest-next").addEventListener("click", async () => {
+  try { await nextSuggestion(); } catch (error) { toast(error.message); }
+});
+
+$("refresh-notes").addEventListener("click", async () => {
+  try { renderNotes(await api("notes")); toast("Evidence notes refreshed."); } catch (error) { toast(error.message); }
+});
+
+$("end-session").addEventListener("click", async () => {
+  stopMic();
+  try { await api("stop"); setLive(false); state.pending = false; state.transcript = []; toast("Session ended. The local session files were removed."); }
+  catch (error) { toast(error.message); }
+});
+
+function speechConstructor() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+function stopMic() {
+  if (state.recognition && state.listening) state.recognition.stop();
+  state.listening = false; $("mic-button").classList.remove("recording"); $("mic-button").innerHTML = "<span>◉</span> Start mic";
+  $("speech-state").textContent = "Ready"; $("speech-state").classList.remove("active");
+}
+
+$("mic-button").addEventListener("click", () => {
+  if (state.listening) { stopMic(); return; }
+  const SpeechRecognition = speechConstructor();
+  if (!SpeechRecognition) { toast("Speech recognition is unavailable here. Type the transcript turn instead."); return; }
+  const recognition = new SpeechRecognition();
+  recognition.continuous = true; recognition.interimResults = true; recognition.lang = "en-US";
+  if ("processLocally" in recognition && !$("online-consent").checked) recognition.processLocally = true;
+  else if (!$("online-consent").checked) { toast("This browser may send speech to an online service. Enable the consent checkbox or type the transcript."); return; }
+  state.recognition = recognition;
+  recognition.onstart = () => {
+    state.listening = true; $("mic-button").classList.add("recording");
+    $("mic-button").innerHTML = "<span>◉</span> Stop mic"; $("speech-state").textContent = "Listening · review transcript before adding";
+    $("speech-state").classList.add("active");
+  };
+  recognition.onresult = (event) => {
+    let finalText = "";
+    for (let i = event.resultIndex; i < event.results.length; i += 1) if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
+    if (finalText) $("turn-text").value = `${$("turn-text").value}${$("turn-text").value ? " " : ""}${finalText.trim()}`;
+  };
+  recognition.onerror = (event) => { $("speech-state").textContent = `Mic: ${event.error}`; toast(`Speech recognition: ${event.error}. You can type instead.`); };
+  recognition.onend = () => { state.listening = false; $("mic-button").classList.remove("recording"); $("mic-button").innerHTML = "<span>◉</span> Start mic"; };
+  try { recognition.start(); } catch (error) { toast(error.message); }
+});
+
+async function getReport() {
+  const report = await api("report"); state.lastReport = report;
+  $("report-json").textContent = JSON.stringify(report, null, 2); $("report-dialog").showModal();
+}
+$("view-report").addEventListener("click", () => getReport().catch((error) => toast(error.message)));
+$("close-report").addEventListener("click", () => $("report-dialog").close());
+$("export-session").addEventListener("click", async () => {
+  try { await getReport(); }
+  catch (error) { toast(error.message); }
+});
+$("download-report").addEventListener("click", () => {
+  if (!state.lastReport) return;
+  const blob = new Blob([JSON.stringify({ report: state.lastReport, transcript: state.transcript }, null, 2)], { type: "application/json" });
+  const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "iicpc-interview-session.json"; link.click(); URL.revokeObjectURL(link.href);
+});
+
+window.addEventListener("beforeunload", () => { if (state.listening) stopMic(); });
+
