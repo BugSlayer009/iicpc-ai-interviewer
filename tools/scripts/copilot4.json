@@ -1,0 +1,9 @@
+{
+  "notes_after_each_turn": true,
+  "turns": [
+    {"question": null, "answer": "I wrote the core of it myself and started with the first version in January."},
+    {"question": null, "answer": "It reads the input, processes it step by step and prints the result."},
+    {"question": "Which part was the hardest to get right, and what did you try first?", "answer": "The hardest part was the storage; my first try lost data, so I changed it."},
+    {"question": null, "answer": "I used it in my second project and tested it with unit tests."}
+  ]
+}
