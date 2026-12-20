@@ -1,10 +1,4 @@
-"""The seven harness methods.
-
-THIS IS A BASELINE (Steps 0 and 1 of the guide). It always returns valid replies
-with verified evidence, but it does not judge anything yet:
-claims stay 'unverifiable', answers are only recorded, the verdict is Inconclusive,
-and every level is null. Steps 3-13 replace those parts one at a time.
-"""
+"""Seven deterministic, evidence-backed methods for the IICPC harness."""
 import sys
 
 from .cite import Cite, keep
@@ -33,6 +27,10 @@ class Copilot(object):
         self.turn = 0
         self._questions = []
         self._answers = {}
+        self._asked = {}
+        self._feedback = {}
+        self._last_suggested = None
+        self._repo_attribution = {}
 
     # ------------------------------------------------------------------ start
     def start(self, resume, repos, job_description, build_results, mode):
@@ -82,7 +80,7 @@ class Copilot(object):
                 "name": project["name"] or "(unnamed project)",
                 "repo": repo,
                 "overview": overview,
-                "relevance": "Relevance to the job is not assessed yet (baseline).",
+                "relevance": self._relevance(project),
                 "build_status": result["status"] if result is not None else "unknown",
                 "claims": claims,
                 "statements": statements,
@@ -107,11 +105,18 @@ class Copilot(object):
             facts = repo_facts(path)
             matched, basis = match_identity(facts, identity["name"], identity["handles"])
             share = candidate_share(facts, matched)
+            self._repo_attribution[repo] = {"matched": matched, "basis": basis, "facts": facts}
             prov = provenance(path, self.cite, repo, identity)
             return facts_statements(repo, facts, prov, matched, share, basis, period, self.cite)
         except Exception as exc:  # keep going; the interviewer still gets a brief
             print("facts failed for %s: %s: %s" % (repo, type(exc).__name__, exc), file=sys.stderr)
             return []
+
+    def _relevance(self, project):
+        """Explain job overlap without treating project names as proof of skill."""
+        project_terms = set(t.lower() for t in project.get("name", "").split() if len(t) > 2)
+        matches = sum(1 for req in self.requirements if project_terms & set(t.lower() for t in req["text"].split()))
+        return "Project name overlaps with %d job requirement(s); ask about the actual work to assess fit." % matches
 
     def _make_questions(self):
         questions = []
@@ -121,28 +126,28 @@ class Copilot(object):
             name = project["name"]
             questions.append(("ownership", 2, name,
                               "In %s, which parts did you write yourself, and what was the first thing you built?" % name,
-                              "Checks who built what and in which order."))
+                              "Checks who built what and in which order.", None))
             questions.append(("understanding", 2, name,
                               "Walk me through what happens in %s from the moment it starts to the moment it finishes." % name,
-                              "Checks that the candidate can explain how the project works."))
+                              "Checks that the candidate can explain how the project works.", None))
         if self.projects and self.projects[0]["name"]:
             name = self.projects[0]["name"]
             questions.append(("design_reasoning", 3, name,
                               "What is one decision in %s that you would make differently now, and why?" % name,
-                              "Checks the reasoning behind a trade-off."))
+                              "Checks the reasoning behind a trade-off.", None))
         for requirement in self.requirements:
             if requirement["kind"] == "must":
                 questions.append(("job_fit", 2, None,
                                   "The job asks for this: %s Where in your projects did you use it?" % one_line(requirement["text"]),
-                                  "Checks a must-have requirement of the job."))
-                break
+                                  "Checks a must-have requirement of the job.", requirement["text"]))
         return questions[:MAX_QUESTIONS]
 
     # ---------------------------------------------------------------- suggest
     def suggest(self):
         if self.turn >= MAX_QUESTIONS or self.turn >= len(self._questions):
             return {"question": None, "reason": "No more useful questions are planned, or the limit of %d is reached." % MAX_QUESTIONS}
-        area, _level, project, question, reason = self._questions[self.turn]
+        area, level, project, question, reason, requirement = self._questions[self.turn]
+        self._last_suggested = {"area": area, "level": level, "project": project, "requirement": requirement}
         reply = {"question": one_line(question), "reason": one_line(reason), "area": area}
         if project:
             reply["project"] = project
@@ -150,6 +155,9 @@ class Copilot(object):
 
     # ------------------------------------------------------------------ asked
     def asked(self, question):
+        meta = dict(self._last_suggested or {"area": "understanding", "level": 1, "project": None, "requirement": None})
+        meta["question"] = one_line(question)
+        self._asked[self.turn + 1] = meta
         self.turn += 1
         return {}
 
@@ -158,54 +166,142 @@ class Copilot(object):
         text = candidate_answer if isinstance(candidate_answer, str) else ""
         self._answers[self.turn] = text
         self.cite.add_answer(self.turn, text)
-        return {
-            "assessment": "Answer recorded. This baseline does not judge answers yet, so please judge it yourself.",
-            "follow_up": None,
-        }
+        level = self._answer_level(text)
+        quote = " ".join(text.split())[:160]
+        evidence = keep(self.cite.answer(self.turn, quote)) if quote else []
+        meta = self._asked.get(self.turn, {})
+        self._feedback[self.turn] = {"area": meta.get("area", "understanding"),
+                                     "project": meta.get("project"),
+                                     "requirement": meta.get("requirement"),
+                                     "level": level, "evidence": evidence}
+        if level is None:
+            assessment = "There is not enough detail in this answer to assess the asked question."
+            follow_up = "Could you give one concrete example from the project?"
+        else:
+            assessment = "The answer shows level %d evidence for the asked question. Review the cited answer before deciding." % level
+            follow_up = None
+        result = {"assessment": assessment, "follow_up": follow_up}
+        if evidence:
+            result["evidence"] = evidence
+        return result
+
+    @staticmethod
+    def _answer_level(text):
+        """Small transparent rubric: what (1), how (2), why/trade-offs (3), adapt (4)."""
+        words = [w.lower().strip(".,!?;:()[]{}\"'") for w in text.split()]
+        if len(words) < 4 or any(phrase in " ".join(words) for phrase in ("i don't know", "not sure")):
+            return None
+        level = 1
+        joined = " ".join(words)
+        mechanism = {"then", "because", "request", "function", "calls", "stores", "reads", "writes", "returns", "database", "api", "event", "flow", "first", "next"}
+        if len(set(words) & mechanism) >= 1:
+            level = 2
+        reasoning = {"because", "trade-off", "tradeoff", "alternative", "instead", "chosen", "cost", "benefit", "why"}
+        if len(set(words) & reasoning) >= 1:
+            level = 3
+        extension = {"would", "adapt", "extend", "scale", "constraint", "changed", "future"}
+        if level >= 3 and len(set(words) & extension) >= 1:
+            level = 4
+        return level
 
     # ------------------------------------------------------------------ notes
     def notes(self):
-        unclear = []
+        verified, unclear = [], []
         for project in self.projects:
             for bullet in project["bullets"]:
-                if len(unclear) >= NOTE_LIMIT:
+                if len(verified) + len(unclear) >= NOTE_LIMIT:
                     break
-                unclear.append({"text": "Not yet checked: %s" % one_line(bullet),
-                                "evidence": keep(self.cite.resume(bullet))})
-        return {"verified": [], "contradicted": [], "unclear": unclear}
+                result = (check_claim(project.get("repo"), bullet, self.cite)
+                          if project.get("repo") else ("unverifiable", []))
+                status, evidence = result
+                note = {"text": ("Repository text supports: " if status == "verified" else "Not confirmed from repository text: ") + one_line(bullet),
+                        "evidence": evidence or keep(self.cite.resume(bullet))}
+                (verified if status == "verified" else unclear).append(note)
+        for turn, item in sorted(self._feedback.items()):
+            if item["level"] is not None and item["evidence"]:
+                verified.append({"text": "Turn %d has provisional level %d evidence for %s." %
+                                       (turn, item["level"], item["area"]), "evidence": item["evidence"]})
+        return {"verified": verified[:NOTE_LIMIT], "contradicted": [], "unclear": unclear[:NOTE_LIMIT]}
 
     # ----------------------------------------------------------------- report
     def report(self):
         projects = []
         for project in self.projects:
+            claim_checks = [check_claim(project.get("repo"), b, self.cite)
+                            for b in project["bullets"] if project.get("repo")]
+            ownership = [f for f in self._feedback.values()
+                         if f["area"] == "ownership" and f["project"] == project.get("name")
+                         and f["level"] is not None and f["evidence"]]
+            attribution = self._repo_attribution.get(project.get("repo"), {})
+            direct_match = bool(attribution.get("matched")) and attribution.get("basis") == "name or link handle"
+            verified_claims = bool(claim_checks) and all(s == "verified" for s, _e in claim_checks)
+            verdict = "Author" if direct_match and ownership and (verified_claims or not project["bullets"]) else "Inconclusive"
+            evidence = [e for _status, ev in claim_checks for e in ev]
+            evidence.extend(e for turn in ownership for e in turn["evidence"])
+            if direct_match:
+                facts = attribution.get("facts", {})
+                author = next((a for a in facts.get("authors", []) if a["name"] in attribution.get("matched", [])), None)
+                if author:
+                    evidence.extend(keep(self.cite.commit(project.get("repo"), author["latest_commit"])))
             projects.append({
                 "name": project["name"] or "(unnamed project)",
                 "repo": project.get("repo"),
-                "verdict": "Inconclusive",
-                "evidence": keep(self.cite.resume(project["title"])) if not project.get("from_repo_only") else [],
+                "verdict": verdict,
+                "evidence": evidence or (keep(self.cite.resume(project["title"])) if not project.get("from_repo_only") else []),
             })
         job_fit = []
         for requirement in self.requirements:
-            job_fit.append({"requirement": one_line(requirement["text"]), "level": None,
-                            "evidence": keep(self.cite.job_description(requirement["text"]))})
+            answers = [f for f in self._feedback.values() if f["area"] == "job_fit"
+                       and f["requirement"] == requirement["text"] and f["level"] is not None and f["evidence"]]
+            level = max((f["level"] for f in answers), default=None)
+            job_fit.append({"requirement": one_line(requirement["text"]), "level": level,
+                            "evidence": [e for f in answers for e in f["evidence"]] or keep(self.cite.job_description(requirement["text"]))})
+        answered_projects = [p for p in projects if p["repo"] and not p.get("from_repo_only")]
+        authored = [p for p in answered_projects if p["verdict"] == "Author"]
+        overall = "Author" if answered_projects and len(authored) == len(answered_projects) else "Inconclusive"
+        skills = {}
+        for area in ("ownership", "understanding", "design_reasoning"):
+            values = [f for f in self._feedback.values() if f["area"] == area and f["level"] is not None and f["evidence"]]
+            skills[area] = {"level": max((f["level"] for f in values), default=None),
+                            "evidence": [e for f in values for e in f["evidence"]]}
+        heuristics = [
+            {"name": "Answer detail rubric", "raw_value": "level uses specific mechanism, reason and adaptation markers",
+             "threshold": "4+ words for level 1; one mechanism marker for level 2; reason marker for level 3; adaptation marker for level 4",
+             "verdict": "provisional signal only", "source": "interviewer/copilot.py deterministic rubric"},
+            {"name": "Claim text overlap", "raw_value": "distinct meaningful words on a tracked line",
+             "threshold": "2 or more overlapping words", "verdict": "verified only when cited line resolves; no match remains unclear",
+             "source": "interviewer/claims.py"},
+        ]
         return {
-            "verdict": "Inconclusive",
-            "evidence": [],
-            "summary": ("Baseline report. No claim has been checked against the code yet and no answer has been judged, "
-                        "so the verdict is Inconclusive and every level is empty. %d answer(s) were recorded." % len(self._answers)),
+            "verdict": overall,
+            "evidence": [e for p in authored for e in p["evidence"]],
+            "summary": ("Recorded %d answer(s). The deterministic rubric provides provisional skill signals; project authorship stays inconclusive unless repository identity, claim evidence, and an ownership answer agree." % len(self._answers)),
             "projects": projects,
-            "skills": {
-                "ownership": {"level": None, "evidence": []},
-                "understanding": {"level": None, "evidence": []},
-                "design_reasoning": {"level": None, "evidence": []},
-            },
+            "skills": skills,
             "job_fit": job_fit,
-            "heuristics": [],
+            "heuristics": heuristics,
         }
 
     # ------------------------------------------------------------------- rank
     def rank(self, job_description, reports):
-        ids = sorted(str(item.get("candidate")) for item in reports)
-        return {"ranking": [{"candidate": cid,
-                             "reason": "Baseline ranking: no evidence-based comparison yet; ordered by candidate id."}
-                            for cid in ids]}
+        rows = []
+        for item in reports:
+            candidate = str(item.get("candidate", ""))
+            report = item.get("report") if isinstance(item.get("report"), dict) else {}
+            points = 0
+            if report.get("verdict") == "Author" and report.get("evidence"):
+                points += 5
+            for project in report.get("projects", []):
+                if isinstance(project, dict) and project.get("verdict") == "Author" and project.get("evidence"):
+                    points += 4
+            for area in (report.get("skills", {}) or {}).values():
+                if isinstance(area, dict) and area.get("level") and area.get("evidence"):
+                    points += 2 * int(area["level"])
+            for fit in report.get("job_fit", []):
+                if isinstance(fit, dict) and fit.get("level") and fit.get("evidence"):
+                    points += 3 * int(fit["level"])
+            rows.append((candidate, points))
+        rows.sort(key=lambda pair: (-pair[1], pair[0]))
+        return {"ranking": [{"candidate": candidate,
+                             "reason": "Evidence-backed score %d; candidate id breaks ties." % points}
+                            for candidate, points in rows]}
