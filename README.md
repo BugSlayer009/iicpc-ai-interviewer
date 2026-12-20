@@ -15,7 +15,7 @@ Prepare a source-linked project brief, follow the conversation, and leave with r
 
 <br>
 
-[Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Engineering guide](docs/engineering-guide.md) · [Contributing](CONTRIBUTING.md) · [Limitations](#limits-that-matter)
+[Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Deployment](docs/deployment.md) · [Engineering guide](docs/engineering-guide.md) · [Contributing](CONTRIBUTING.md) · [Limitations](#limits-that-matter)
 
 <br>
 
@@ -44,7 +44,7 @@ This project brings those materials beside the conversation. It reads one local 
 | Repository context | Summarizes commit history, author names, dates, and surviving-line shares | Local Git commands inspect the supplied checkout; provenance checks report selected markers with citations |
 | Interview flow | Suggests up to 10 questions about ownership, understanding, design reasoning, and job fit | `suggest()` proposes, `asked()` stores the question actually used, and `record()` stores an answer |
 | Answer notes | Gives a provisional detail signal and keeps the submitted answer citation | A transparent marker-based rubric in `heuristics.py`; it does not assess meaning or truth |
-| Local interview room | Provides setup, typed transcript, optional browser speech-to-text, session restore, and a readable report | The Python standard-library HTTP server serves the browser UI on loopback and keeps one active session in memory |
+| Local interview room | Adds candidate label, human-led or deterministic AI-guided flow, interview focus, a pausable timer, typed/speech transcript, private interviewer notes, and a readable report | The Python standard-library HTTP server serves the browser UI on loopback and keeps one active session in memory |
 | Optional GitHub context | Displays public repository stats and contributor statistics with a retrieval timestamp | The web adapter queries GitHub's public REST API when a public repository URL is supplied; no GitHub token is used |
 | Harness and JSONL entry points | Supports IICPC class mode and a line-oriented Docker interface | `entry.py` exposes `Copilot`; `interviewer.main` reads one JSON request per stdin line |
 
@@ -150,7 +150,7 @@ sequenceDiagram
   Local-->>Browser: Structured evidence and interview report
 ```
 
-The browser speech feature is an optional input helper. It places recognized text in the editable transcript field; the interviewer reviews and submits that text. If the browser cannot use its local recognition path, the UI requires an explicit opt-in before the browser may use an online speech service. Audio is not sent to the Python API. The room also supports explicit-consent, browser-local audio or optional camera recording with a downloadable WebM/MP4 file; recordings are never uploaded and are lost on refresh unless downloaded.
+The browser speech feature is an optional input helper. It places recognized text in the editable transcript field; the interviewer reviews and submits that text. If the browser cannot use its local recognition path, the UI requires an explicit opt-in before the browser may use an online speech service. Audio is not sent to the Python API. The room also supports explicit-consent, browser-local audio or optional camera recording with a downloadable WebM/MP4 file; recordings are never uploaded and are lost on refresh unless downloaded. Candidate label, mode, focus and duration are set at interview creation. In AI-guided mode, the deterministic question plan is presented to the candidate and their typed or dictated answer advances the plan; this is not an LLM interviewer. Private interviewer notes stay in server memory and can be included in the downloaded JSON.
 
 <p align="center"><img src="assets/architecture.svg" alt="Architecture from interviewer inputs through the local room and deterministic evidence core to a reviewable report" width="920"></p>
 
@@ -179,6 +179,10 @@ The browser speech feature is an optional input helper. It places recognized tex
 7. Review the report and download JSON if you need to keep the session.
 
 Do not open `web/index.html` directly. The page explains the file-view issue, but its controls need the running Python service.
+
+### Local container
+
+See [Local container deployment](docs/deployment.md) for a loopback-only Docker Compose setup. It mounts repositories read-only and is intended for one trusted local interviewer; it does not provide authentication or durable interview storage.
 
 ### Start from PowerShell
 
@@ -255,7 +259,7 @@ The Docker image pins Python 3.11 and installs Git. Build it with `docker build 
 - Answer levels depend on word and marker presence. They do not measure correctness, communication quality, leadership, or future performance.
 - The live room accepts pasted resume text; PDF extraction is not implemented. It reviews one local repository per session.
 - LinkedIn is not fetched or authenticated. Automatic speaker separation, server-side recording storage, and provider-backed transcription are not implemented. Browser speech recognition availability and processing location depend on the browser.
-- The web room supports one active in-memory session per process and has no login. Keep the server on its loopback address; do not expose it to a network.
+- The web room supports one active in-memory session per process and has no login. Private notes and interview state disappear when the process stops. The browser timer restarts from its configured duration after a page refresh. Keep the server on its loopback address; do not expose it to a network.
 - GitHub lookups are optional and can be rate-limited or temporarily unavailable. The core harness does not need GitHub access.
 - No target-machine latency benchmark has been recorded. See [`docs/latency.md`](docs/latency.md); no performance numbers are claimed here.
 
@@ -270,6 +274,7 @@ The Docker image pins Python 3.11 and installs Git. Build it with `docker build 
 ## Documentation and project status
 
 - [Architecture and data boundaries](docs/architecture.md) — components, routes, data flow, state, and privacy.
+- [Local container deployment](docs/deployment.md) — loopback-only Docker Compose setup and its current limits.
 - [Live room scope and roadmap](docs/live-room-plan.md) — implemented behavior and planned work.
 - [Latency record](docs/latency.md) — methodology and currently unmeasured status.
 - [Decision log template](docs/decision-log.md) and [research log template](docs/research-log.md) — project notes to complete with actual decisions and sources.
@@ -279,9 +284,9 @@ The Docker image pins Python 3.11 and installs Git. Build it with `docker build 
 
 | State | Work |
 | --- | --- |
-| **Implemented** | Seven-method harness core; local browser room; typed transcript; opt-in browser speech helper; consent-gated local audio/video capture and download; one-repository evidence brief; public GitHub context; evidence-backed report; JSON export; deterministic unit tests |
-| **In progress** | Durable session storage, transcript correction, multi-repository inputs, and provider-backed transcription; improve explanations and test coverage from interviewer feedback |
-| **Planned** | Text extraction for uploaded resumes; multi-repository sessions; better paraphrase-aware claim review; curated question packs for debugging and situational prompts; consent and retention controls for broader deployment |
+| **Implemented** | Seven-method harness core; local browser room; human-led and deterministic AI-guided question flow; candidate labels, focus and timer; typed transcript; private session notes; opt-in browser speech helper; consent-gated local audio/video capture and download; one-repository evidence brief; public GitHub context; evidence-backed report; JSON export; deterministic unit tests |
+| **In progress** | Durable session storage, transcript correction, multi-repository inputs, provider-backed transcription, semantic answer assessment, and authenticated multi-user operation |
+| **Planned** | Text extraction for uploaded resumes; better paraphrase-aware claim review; curated question packs for debugging and situational prompts; consent and retention controls for broader deployment |
 | **Not planned as an automatic judgment** | LinkedIn scraping, a truthfulness verdict, personality/leadership prediction, or automated hire/reject decision |
 
 ## Contributing, license, and acknowledgements
