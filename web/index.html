@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101719">
+  <title>IICPC · Interview Room</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="IICPC Interview Room home"><span class="brand-mark">i</span><span>IICPC <b>INTERVIEW ROOM</b></span></a>
+    <div class="top-status"><span class="status-dot"></span><span id="session-status">SESSION NOT STARTED</span></div>
+    <button id="end-session" class="button button-quiet" disabled>End session</button>
+  </header>
+
+  <main>
+    <section class="intro-row">
+      <div><p class="eyebrow">EVIDENCE BESIDE THE CONVERSATION</p><h1>Interview with <span>context.</span></h1><p class="lede">Follow the conversation. Check project claims. Keep the sources close.</p></div>
+      <div class="privacy-note"><span class="lock">◈</span><span><b>Local interview workspace</b><small>Transcript is kept in this browser tab.</small></span></div>
+    </section>
+
+    <section id="setup" class="setup-card">
+      <div class="section-heading"><div><span class="step-tag">01 / PREPARE</span><h2>Candidate evidence</h2></div><p>Use a local repository clone so project files stay on this computer.</p></div>
+      <form id="setup-form">
+        <div class="setup-grid">
+          <label class="field field-wide">Resume text<textarea id="resume" rows="7" placeholder="Paste resume text, including project bullets and public profile links…" required></textarea></label>
+          <label class="field field-wide">Job description<textarea id="job" rows="7" placeholder="Paste the role and its requirements…" required></textarea></label>
+          <label class="field">Repository name<input id="repo-name" placeholder="my-project" required></label>
+          <label class="field">Local repository folder<input id="repo-path" placeholder="C:\\Projects\\my-project" required></label>
+          <label class="field field-wide">Public repository URL <span class="optional">optional</span><input id="repo-url" type="url" placeholder="https://github.com/username/my-project"></label>
+        </div>
+        <div class="setup-footer"><p>LinkedIn profile URLs can be recorded as resume context. This version does not fetch or verify LinkedIn data.</p><button class="button button-primary" type="submit">Prepare interview <span>↗</span></button></div>
+      </form>
+    </section>
+
+    <section id="workspace" class="workspace hidden">
+      <div class="workspace-main">
+        <section class="panel conversation-panel">
+          <div class="panel-header"><div><span class="step-tag">02 / LIVE SESSION</span><h2>Conversation</h2></div><span id="turn-count" class="count-pill">0 turns</span></div>
+          <div class="suggestion-card"><div class="suggestion-top"><span class="spark">✳</span><span>NEXT QUESTION · <b id="question-area">OWNERSHIP</b></span><span class="suggestion-label">SUGGESTED</span></div><p id="suggested-question">Preparing a focused question…</p><div class="suggestion-bottom"><span id="suggested-reason">Based on the project evidence and interview plan.</span><button id="use-question" class="button button-small">Mark as asked <span>→</span></button></div></div>
+
+          <div class="transcript-toolbar"><div><span class="step-tag">LIVE TRANSCRIPT</span><span class="speech-state" id="speech-state">Ready</span></div><div class="speaker-control"><label for="speaker">Speaker</label><select id="speaker"><option value="interviewer">Interviewer</option><option value="candidate">Candidate</option></select><button id="mic-button" class="button button-mic" title="Toggle microphone"><span>◉</span> Start mic</button></div></div>
+          <p class="mic-disclosure">Speech recognition support varies. If this browser cannot recognize speech on-device, enable its online speech service below before sending audio. Typed transcript entry stays available.</p>
+          <label class="online-consent"><input id="online-consent" type="checkbox"> Allow this browser’s online speech service if on-device recognition is unavailable.</label>
+          <div id="transcript" class="transcript-list"><div class="transcript-empty"><span>◌</span><b>Your conversation appears here</b><small>Choose the current speaker, then use the mic or type a turn below.</small></div></div>
+          <form id="turn-form" class="turn-entry"><label for="turn-text" class="sr-only">Transcript text</label><textarea id="turn-text" rows="2" placeholder="Type what was said…" required></textarea><button class="button button-primary" type="submit">Add turn <span>↗</span></button></form>
+          <div class="transcript-actions"><button id="suggest-next" class="text-button">Suggest next question <span>→</span></button><button id="export-session" class="text-button">Export session notes <span>↓</span></button></div>
+        </section>
+      </div>
+
+      <aside class="workspace-side">
+        <section class="panel candidate-card"><div class="candidate-avatar" id="avatar">C</div><div><span class="step-tag">CANDIDATE</span><h2 id="candidate-name">Candidate</h2><p id="candidate-summary">Evidence brief is ready for review</p></div></section>
+        <section class="panel evidence-panel"><div class="panel-header"><div><span class="step-tag">03 / VERIFY</span><h2>Evidence desk</h2></div><button id="refresh-notes" class="icon-button" title="Refresh notes">↻</button></div><div id="evidence-summary" class="evidence-summary"></div><div id="claims-list" class="claims-list"></div><div class="evidence-footnote"><span>i</span> “Unverified” means the available source did not establish the claim. It does not mean the claim is false.</div></section>
+        <section class="panel quick-report"><div class="panel-header"><div><span class="step-tag">04 / WRAP UP</span><h2>Session report</h2></div></div><p>Keep the questions, answer signals, and cited evidence together for the interviewer’s review.</p><button id="view-report" class="button button-outline">Review report <span>↗</span></button></section>
+      </aside>
+    </section>
+    <dialog id="report-dialog" class="report-dialog"><div class="dialog-head"><div><span class="step-tag">INTERVIEW SUMMARY</span><h2>Session report</h2></div><button id="close-report" class="icon-button" aria-label="Close report">×</button></div><pre id="report-json"></pre><button id="download-report" class="button button-primary">Download JSON <span>↓</span></button></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>
+
