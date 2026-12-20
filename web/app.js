@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
-const state = { active: false, pending: false, turns: 0, transcript: [], githubFacts: null, lastReport: null, recognition: null, listening: false };
+const state = { active: false, pending: false, turns: 0, transcript: [], githubFacts: null, lastReport: null, recognition: null, listening: false,
+  mediaStream: null, recorder: null, recordingChunks: [], recordingBlob: null, recordingStarted: 0, recordingTimer: null, recordingMime: "" };
 
 if (window.location.protocol === "file:") {
   $("launch-warning").classList.remove("hidden");
@@ -204,11 +205,84 @@ $("refresh-notes").addEventListener("click", async () => {
 
 $("end-session").addEventListener("click", async () => {
   stopMic();
+  if (state.recorder?.state === "recording") stopRecording();
   try { await api("stop"); setLive(false); state.pending = false; state.githubFacts = null; clearTranscript(); toast("Session ended. The local session files were removed."); }
   catch (error) { toast(error.message); }
 });
 
 function speechConstructor() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+
+function formatRecordingTime(seconds) {
+  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+}
+function releaseMedia() {
+  state.mediaStream?.getTracks().forEach((track) => track.stop()); state.mediaStream = null;
+  $("camera-view").srcObject = null; $("camera-view").classList.add("hidden");
+  $("camera-preview").textContent = "Enable camera preview";
+}
+async function getMedia(video) {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser does not support camera or microphone capture. Typed turns remain available.");
+  try { return await navigator.mediaDevices.getUserMedia({ audio: true, video: video ? { width: { ideal: 1280 }, height: { ideal: 720 } } : false }); }
+  catch (error) {
+    const messages = { NotAllowedError: "Device permission was denied. Allow microphone/camera access in the browser, or continue with typed turns.",
+      NotFoundError: "The requested microphone or camera was not found.", NotReadableError: "The microphone or camera is busy or unavailable." };
+    throw new Error(messages[error.name] || `Could not open media device (${error.name || "unknown error"}).`);
+  }
+}
+function stopRecording() {
+  if (state.recorder?.state === "recording") state.recorder.stop();
+  clearInterval(state.recordingTimer); state.recordingTimer = null;
+  $("recording-state").textContent = "Finalizing local recording…";
+  $("record-button").disabled = true;
+}
+$("camera-preview").addEventListener("click", async () => {
+  if (state.mediaStream?.getVideoTracks().some((track) => track.readyState === "live")) { releaseMedia(); return; }
+  try {
+    state.mediaStream = await getMedia(true); $("camera-view").srcObject = state.mediaStream;
+    $("camera-view").classList.remove("hidden"); $("camera-preview").textContent = "Turn camera off";
+    toast("Camera preview is on. Video is not recording unless you start a recording.");
+  } catch (error) { toast(error.message); }
+});
+$("record-button").addEventListener("click", async () => {
+  if (state.recorder?.state === "recording") { stopRecording(); return; }
+  if (!$("recording-consent").checked) { toast("Confirm both participants agreed before recording."); return; }
+  if (!window.MediaRecorder) { toast("This browser does not support recording. Use typed turns or browser speech recognition."); return; }
+  try {
+    if (!state.mediaStream || !state.mediaStream.getAudioTracks().some((track) => track.readyState === "live")) {
+      const cameraOn = Boolean(state.mediaStream?.getVideoTracks().some((track) => track.readyState === "live"));
+      const oldVideo = cameraOn ? state.mediaStream.getVideoTracks() : [];
+      const fresh = await getMedia(cameraOn);
+      if (cameraOn) { oldVideo.forEach((track) => fresh.addTrack(track)); }
+      state.mediaStream = fresh;
+      if (cameraOn) $("camera-view").srcObject = fresh;
+    }
+    const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "audio/webm;codecs=opus", "video/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+    state.recordingMime = mime || ""; state.recordingChunks = []; state.recordingBlob = null;
+    state.recorder = new MediaRecorder(state.mediaStream, mime ? { mimeType: mime } : undefined);
+    state.recorder.ondataavailable = (event) => { if (event.data?.size) state.recordingChunks.push(event.data); };
+    state.recorder.onerror = () => { $("recording-state").textContent = "Recording error · check device access"; toast("The browser reported a recording error."); };
+    state.recorder.onstop = () => {
+      clearInterval(state.recordingTimer); state.recordingTimer = null;
+      state.recordingBlob = new Blob(state.recordingChunks, { type: state.recordingMime || "application/octet-stream" });
+      $("save-recording").disabled = !state.recordingBlob.size;
+      $("recording-state").textContent = state.recordingBlob.size ? `Ready to download · ${(state.recordingBlob.size / 1048576).toFixed(1)} MB · local only` : "No media captured";
+      $("record-button").disabled = false; $("record-button").textContent = "Start recording";
+      releaseMedia();
+    };
+    state.recorder.start(1000); state.recordingStarted = Date.now();
+    $("recording-state").textContent = "Recording · local browser only"; $("record-button").textContent = "Stop recording";
+    $("save-recording").disabled = true;
+    state.recordingTimer = setInterval(() => { $("recording-time").textContent = formatRecordingTime(Math.floor((Date.now() - state.recordingStarted) / 1000)); }, 500);
+  } catch (error) { releaseMedia(); toast(error.message || "Could not start the recording."); }
+});
+$("save-recording").addEventListener("click", () => {
+  if (!state.recordingBlob?.size) return;
+  const url = URL.createObjectURL(state.recordingBlob); const link = document.createElement("a");
+  const extension = state.recordingBlob.type.includes("mp4") ? "mp4" : "webm";
+  link.href = url; link.download = `iicpc-interview-recording.${extension}`; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
 function stopMic() {
   if (state.recognition && state.listening) state.recognition.stop();
   state.listening = false; $("mic-button").classList.remove("recording"); $("mic-button").innerHTML = "<span>◉</span> Start mic";
@@ -324,7 +398,7 @@ $("download-report").addEventListener("click", () => {
   const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "iicpc-interview-session.json"; link.click(); URL.revokeObjectURL(link.href);
 });
 
-window.addEventListener("beforeunload", () => { if (state.listening) stopMic(); });
+window.addEventListener("beforeunload", () => { if (state.listening) stopMic(); if (state.recorder?.state === "recording") state.recorder.stop(); releaseMedia(); });
 
 if (window.location.protocol !== "file:") {
   api("status", undefined, "GET").then(async (session) => {
