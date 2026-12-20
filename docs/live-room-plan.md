@@ -1,33 +1,38 @@
-# Live interview room plan
+# Live room scope and roadmap
 
 ## Product intent
 
-Give an interviewer a quiet evidence assistant beside the conversation. Keep the spoken question and answer, the candidate's supplied claims, and the source material available in one reviewable session. The interviewer remains responsible for interpretation and hiring decisions.
+Give an interviewer a quiet evidence assistant beside the conversation. Keep the candidate's supplied claims, the question actually asked, the submitted answer, and source references together for review. The interviewer remains responsible for interpretation and hiring decisions.
 
-## Build stages
+## Current implementation
 
-1. **Live room shell (in progress).** Local browser UI, candidate/resume/job/repository setup, explicit speaker selection, typed transcript, optional browser speech recognition with a consent disclosure, question suggestions from the existing copilot, citations, and report export.
-2. **Source-backed candidate profile (in progress).** The live room reads public GitHub repository metadata and contributor stats from the official API when a candidate supplies a repository URL. The display includes stars, forks, watchers, open issues + pull requests, recent push date, contributor totals, and an optional login count. Stars and forks are popularity/context signals, while commits and authorship need separate, carefully worded evidence. Preserve fetch date and source URL. A public profile or link alone does not prove that the candidate controls the account. LinkedIn is not fetched.
-3. **Claim review.** Split each resume statement into checkable claims. Show `text match`, `not found in supplied sources`, or `conflicting evidence`, with quotations and links. Keep those states distinct; absence of a source never proves a false claim.
-4. **Question support.** Suggest project-specific and job-related technical, ownership, trade-off, debugging, and situational questions. A leadership question can explore a concrete past or hypothetical situation; the assistant must not infer a stable leadership trait from a short answer.
-5. **Interviewer report.** Organize transcript excerpts, source citations, unanswered claims, and interviewer notes into a concise report. No candidate ranking or automatic hire/reject recommendation.
-6. **Privacy and quality.** Add explicit session consent, local or explicitly selected transcription providers, retention controls, transcript correction, and evaluation against representative examples before relying on answer-level signals.
+The live room is implemented as a local browser UI served by `python -m interviewer.webapp`.
 
-## What the first slice does
+- A setup form accepts pasted resume and role text, one existing local Git repository folder, an optional public GitHub URL/login, and optional pasted build/test output.
+- A `Copilot` instance creates the evidence brief and plans up to ten questions. The room displays claim matches, repository facts, selected provenance signals, log diagnostics, question suggestions, and a readable report.
+- The interviewer can accept a suggested question or type the exact one used. Speaker selection is explicit. Typed turns always work.
+- Optional browser speech recognition adds recognized text to the editable field. It does not stream audio to the Python process. If browser-local recognition is unavailable, the online-service option requires a consent checkbox.
+- Transcript and copilot state are kept in the local server process. A page refresh restores the current session; stopping or closing the server clears it. The report can be downloaded as JSON.
+- Supplying a public GitHub repository URL causes an optional unauthenticated lookup of public repository and contributor metadata. This is context, not identity proof.
 
-- Reads the pasted resume and job description and one local Git checkout through the existing `Copilot` class.
-- Reads one public GitHub repository metadata record and its contributor statistics when the candidate supplied a repository URL and network access is available.
-- Captures each transcript segment after the interviewer selects `Interviewer` or `Candidate`.
-- Saves the actual question and candidate response to the copilot and surfaces its existing citations and notes.
-- Exports the current report and the browser's transcript as JSON when the interviewer asks.
+## Not implemented
 
-It does not yet diarize speakers, stream audio into the Python process, query LinkedIn, estimate job performance, or decide whether a candidate is truthful. Browser speech recognition is optional: browser support and processing location vary, so the UI explains the online-service opt-in and offers typed entry.
+- Resume PDF upload or extraction, LinkedIn integration/scraping, automatic speaker diarization, and audio streaming to the Python server.
+- Multiple repositories in one live-room setup, multiple simultaneous sessions, user accounts, or durable server-side session storage.
+- Semantic claim verification, a calibrated answer model, personality or leadership prediction, and automatic hire/reject recommendations.
 
-## Integration and evidence rules
+## Roadmap
 
-- GitHub stars measure repository popularity, not code quality, candidate ownership, or candidate skill.
-- Commit author metadata and profile handles are clues that require corroboration; they are not identity verification.
-- LinkedIn data should be supplied through a user-authorized profile/export or a supported official integration. Do not scrape behind login or treat a profile's existence as proof of a resume claim.
-- Every factual claim in the final report needs a source citation or an explicit `not verified` label.
-- Interview answers should be quoted accurately and tied to the exact question. Behavioral signals are notes for human review, not personality or future-performance predictions.
+1. **Input quality:** add safe resume text extraction and multiple repository inputs while preserving source boundaries and explicit citations.
+2. **Question coverage:** create reviewed prompt sets for debugging, trade-offs, team coordination, and hypothetical constraints. Keep questions adaptable and answers human-reviewed.
+3. **Evaluation:** build a consented fictional/annotated dataset for false-match, missed-match, and answer-signal review before changing any thresholds.
+4. **Session lifecycle:** add clear retention controls and a recoverable session file format before considering multi-user operation.
+5. **Deployment hardening:** only if needed, design authentication, request limits, storage, and network protections before exposing the service beyond loopback.
+
+## Evidence rules
+
+- A lexical match is a lead to inspect, not proof that a claim is true or that a candidate authored the code.
+- Missing evidence means unverified; it is never automatically a contradiction.
+- Git identity, contributor counts, stars, and profile links are context only.
+- Behavioral and skill signals stay tied to an answer and question. They are not stable-trait or future-performance predictions.
 
