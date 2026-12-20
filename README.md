@@ -29,6 +29,10 @@ flowchart LR
 
 **What makes it different:** evidence is source-checked, unknown stays unknown, repository content is untrusted, and no candidate code is executed. Answer levels are provisional signals for a human reviewer, not an automated hiring decision.
 
+## Interview assessment
+
+Answers are tied to the exact question recorded by `asked()`. A compact deterministic rubric maps an answer to levels 1–4 using markers for what the project does, how it works, why a choice was made, and how it could adapt. Short or uncertain answers stay unscored. Every provisional level cites the candidate answer. The report keeps authorship inconclusive unless repository identity evidence, checked project claims, and an ownership answer agree. Ranking counts only report fields that carry evidence, then uses candidate ID for ties.
+
 ## Project map
 
 | Path | What it is |
