@@ -2,8 +2,10 @@
 import json
 import os
 import tempfile
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Timer
 from urllib.parse import urlparse
 
 from .copilot import Copilot
@@ -150,9 +152,23 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(host="127.0.0.1", port=8765):
-    server = InterviewServer((host, port))
-    print("IICPC Interview Room: http://%s:%d" % (host, port))
+    server = None
+    last_error = None
+    for candidate in range(port, port + 6):
+        try:
+            server = InterviewServer((host, candidate))
+            port = candidate
+            break
+        except OSError as exc:
+            last_error = exc
+    if server is None:
+        raise SystemExit("Could not open the local interview room on ports %d-%d: %s\n"
+                         "Close another copy of the app, then try again. If Windows shows a firewall prompt, "
+                         "allow Python on Private networks only." % (port, port + 5, last_error))
+    url = "http://%s:%d" % (host, port)
+    print("IICPC Interview Room: " + url, flush=True)
     print("Local server; close this window to stop it. Mic transcription depends on browser settings.")
+    Timer(0.35, lambda: webbrowser.open(url, new=2)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
