@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1240" height="610" viewBox="0 0 1240 610" role="img" aria-labelledby="title desc">
-  <title id="title">Illustrative IICPC Interview Room preview</title>
+  <title id="title">Illustrative Probe AI Interview Room preview</title>
   <desc id="desc">A fictional Task API interview with a suggested question, a candidate answer transcript, a source-matched repository claim, and a citation to app.py lines 3 through 5. This is an illustration, not an application screenshot.</desc>
   <defs>
     <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#141f21"/><stop offset="1" stop-color="#0e1517"/></linearGradient>
