@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f4f7f2">
   <meta name="description" content="A private, evidence-first workspace for structured technical interviews and project claim review.">
   <title>Probe AI · Interview Workspace</title>
-  <link rel="stylesheet" href="./styles.css?v=6">
+  <link rel="stylesheet" href="./styles.css?v=7">
   <script>if (location.protocol === "file:") document.documentElement.classList.add("file-preview");</script>
   <style>
     html.file-preview, html.file-preview body { min-height: 100%; color: #192821; background: #f4f7f2; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
@@ -31,9 +31,23 @@
     <button id="end-session" class="button button-quiet" disabled>End session</button>
   </header>
 
+  <aside class="app-sidebar" aria-label="Workspace navigation">
+    <div class="sidebar-brand"><span class="sidebar-brand-mark">P</span><span><strong>Probe AI</strong><small>INTERVIEW INTELLIGENCE</small></span></div>
+    <p class="sidebar-label">WORKSPACE</p>
+    <nav class="primary-nav" aria-label="Workspace sections">
+      <button type="button" class="primary-nav-item is-active" data-app-nav="setup"><span class="primary-nav-icon">▣</span><span>Setup</span><span class="nav-key">01</span></button>
+      <button type="button" class="primary-nav-item" data-app-nav="conversation" disabled><span class="primary-nav-icon">◌</span><span>Live session</span><span class="nav-key">02</span></button>
+      <button type="button" class="primary-nav-item" data-app-nav="evidence" disabled><span class="primary-nav-icon">⌕</span><span>Evidence</span><span class="nav-key">03</span></button>
+      <button type="button" class="primary-nav-item" data-app-nav="notes" disabled><span class="primary-nav-icon">▤</span><span>Notes</span><span class="nav-key">04</span></button>
+      <button type="button" class="primary-nav-item" data-app-nav="report" disabled><span class="primary-nav-icon">▥</span><span>Report</span><span class="nav-key">05</span></button>
+    </nav>
+    <div class="sidebar-spacer"></div>
+    <div class="sidebar-trust"><span class="trust-dot"></span><span><strong>Evidence first</strong><small>Unverified is not false.</small></span></div>
+    <div class="sidebar-foot">IICPC WINTER AI HACKATHON</div>
+  </aside>
   <main>
     <section class="intro-row">
-      <div><p class="eyebrow">EVIDENCE, MADE CLEAR</p><h1>Better interviews.<br><span>Stronger evidence.</span></h1><p class="lede">Probe project claims, guide thoughtful questions, and keep every finding close to its source.</p></div>
+      <div><p class="eyebrow">INTERVIEW INTELLIGENCE · LOCAL WORKSPACE</p><h1>Better interviews.<br><span>Stronger evidence.</span></h1><p class="lede">Follow the conversation, inspect project claims, and keep every finding close to its source.</p></div>
       <div class="privacy-note"><span class="lock">◈</span><span><b>Private by design</b><small>Interview data stays in this local workspace.</small></span></div>
     </section>
 
@@ -114,7 +128,7 @@
       <div class="agent-panel-foot"><span class="agent-pulse"></span> Sources stay close to every conclusion</div>
     </aside>
   </div>
-  <script src="./app.js?v=6" defer></script>
+  <script src="./app.js?v=7" defer></script>
 </body>
 </html>
 
