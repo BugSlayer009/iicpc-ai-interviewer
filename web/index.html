@@ -27,6 +27,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/" aria-label="Probe AI home"><span class="brand-mark" aria-hidden="true">P</span><span>PROBE <em>AI</em><b>INTERVIEW WORKSPACE</b></span></a>
+    <div id="top-candidate" class="top-candidate hidden"><span id="top-avatar" class="top-candidate-avatar">C</span><span><strong id="top-candidate-name">Candidate</strong><small id="top-candidate-focus">Interview workspace</small></span></div>
     <div class="top-status"><span class="status-dot"></span><span id="session-status">SESSION NOT STARTED</span><span id="session-clock" class="count-pill hidden">30:00</span><button id="pause-session" class="button button-quiet hidden" type="button">Pause timer</button></div>
     <button id="end-session" class="button button-quiet" disabled>End session</button>
   </header>
@@ -102,6 +103,14 @@
         <section id="notes-section" class="panel interviewer-notes"><div class="panel-header"><div><span class="step-tag">PRIVATE · INTERVIEWER ONLY</span><h2>Working notes</h2></div><span id="notes-saved" class="speech-state">Saved locally</span></div><textarea id="private-notes" rows="5" maxlength="10000" placeholder="Capture observations or follow-up topics. These notes are saved only in this local server session."></textarea><button id="save-notes" class="button button-small" type="button">Save notes</button></section>
         <section id="report-section" class="panel quick-report"><div class="panel-header"><div><span class="step-tag">04 / WRAP UP</span><h2>Session report</h2></div></div><p>Keep the questions, answer signals, and cited evidence together for the interviewer’s review.</p><button id="view-report" class="button button-outline">Review report <span>↗</span></button></section>
       </aside>
+      <section class="session-snapshot" aria-label="Session activity summary">
+        <div class="snapshot-heading"><span class="step-tag">SESSION SNAPSHOT</span><small>Counts from this interview and its supplied evidence</small></div>
+        <div class="snapshot-metrics">
+          <article class="snapshot-metric"><span class="snapshot-icon">↗</span><span><strong id="snapshot-questions">0</strong><small>Questions recorded</small></span></article>
+          <article class="snapshot-metric"><span class="snapshot-icon">◌</span><span><strong id="snapshot-answers">0</strong><small>Candidate responses</small></span></article>
+          <article class="snapshot-metric"><span class="snapshot-icon">⌕</span><span><strong id="snapshot-claims">0</strong><small>Claims reviewed</small></span></article>
+        </div>
+      </section>
     </section>
     <dialog id="report-dialog" class="report-dialog"><div class="dialog-head"><div><span class="step-tag">INTERVIEW SUMMARY</span><h2>Session report</h2></div><button id="close-report" class="icon-button" aria-label="Close report">×</button></div><div id="report-content" class="report-content"></div><details class="report-raw"><summary>View raw report data</summary><pre id="report-json"></pre></details><button id="download-report" class="button button-primary">Download JSON <span>↓</span></button></dialog>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
