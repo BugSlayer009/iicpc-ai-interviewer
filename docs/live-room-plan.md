@@ -8,6 +8,8 @@ Give an interviewer a quiet evidence assistant beside the conversation. Keep the
 
 The live room is implemented as a local browser UI served by `python -m interviewer.webapp`.
 
+- The workspace uses a compact responsive navigation rail for setup, live conversation, evidence, notes, and the report. The interview screen uses the dark Probe AI design system and keeps the question, transcript, evidence, and notes in distinct work areas.
+- The active-session header shows the interviewer-provided candidate label and focus. A session snapshot counts actual interviewer questions, candidate responses, and parsed resume claims; it does not imply a skill score or confidence verdict.
 - A setup form accepts pasted resume and role text, one existing local Git repository folder, an optional public GitHub URL/login, and optional pasted build/test output.
 - Setup includes an optional candidate label, copilot or deterministic AI-guided mode, interview focus, and a 15/30/45/60-minute browser timer. AI-guided mode asks from the same fixed evidence-aware plan; no language model is used.
 - A `Copilot` instance creates the evidence brief and plans up to ten questions. The room displays claim matches, repository facts, selected provenance signals, log diagnostics, question suggestions, and a readable report.
