@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const state = { active: false, pending: false, turns: 0, transcript: [], githubFacts: null, lastReport: null, recognition: null, listening: false,
   mediaStream: null, recorder: null, recordingChunks: [], recordingBlob: null, recordingDownloaded: false, recordingStarted: 0, recordingTimer: null, recordingMime: "",
-  candidateId: "Candidate", mode: "copilot", focus: "project", durationMinutes: 30, secondsLeft: 1800, timer: null, timerPaused: false, sessionNotes: "" };
+  candidateId: "Candidate", brief: null, mode: "copilot", focus: "project", durationMinutes: 30, secondsLeft: 1800, timer: null, timerPaused: false, sessionNotes: "" };
 
 if (window.location.protocol === "file:") {
   $("launch-warning").classList.remove("hidden");
@@ -37,6 +37,7 @@ function setLive(active) {
   $("session-status").textContent = active ? "SESSION LIVE · LOCAL" : "SESSION NOT STARTED";
   document.querySelector(".status-dot").classList.toggle("live", active);
   $("end-session").disabled = !active;
+  $("top-candidate").classList.toggle("hidden", !active);
   $("setup").classList.toggle("hidden", active);
   $("workspace").classList.toggle("hidden", !active);
   $("session-clock").classList.toggle("hidden", !active);
@@ -50,6 +51,9 @@ function applySessionInfo(info) {
   state.focus = info.focus || "project"; state.durationMinutes = Number(info.duration_minutes) || 30;
   state.sessionNotes = info.session_notes || ""; $("private-notes").value = state.sessionNotes;
   $("candidate-name").textContent = state.candidateId;
+  $("top-candidate-name").textContent = state.candidateId;
+  $("top-avatar").textContent = state.candidateId.trim().charAt(0).toUpperCase() || "C";
+  $("top-candidate-focus").textContent = state.focus.replaceAll("_", " ") + " interview";
   $("avatar").textContent = state.candidateId.trim().charAt(0).toUpperCase() || "C";
   $("session-mode").textContent = state.mode === "ai_only" ? "AI GUIDED" : "HUMAN LED";
   $("session-focus").textContent = state.focus.replaceAll("_", " ").toUpperCase();
@@ -89,12 +93,14 @@ function addTranscript(speaker, text, savedTime = null) {
   meta.append(who, document.createTextNode(turn.time));
   item.append(meta, textNode("p", "utterance-text", text));
   $("transcript").append(item); $("transcript").scrollTop = $("transcript").scrollHeight;
+  updateSessionSnapshot();
   return turn;
 }
 
 function clearTranscript() {
   state.transcript = []; state.turns = 0;
   $("turn-count").textContent = "0 turns";
+  updateSessionSnapshot();
   $("transcript").innerHTML = '<div class="transcript-empty"><span>◌</span><b>Your conversation appears here</b><small>Choose the current speaker, then use the mic or type a turn below.</small></div>';
 }
 
@@ -106,6 +112,8 @@ function restoreTranscript(turns) {
 }
 
 function renderBrief(brief) {
+  state.brief = brief;
+  updateSessionSnapshot();
   const name = brief.projects?.[0]?.name || "Candidate";
   $("candidate-name").textContent = name;
   $("avatar").textContent = name.trim().charAt(0).toUpperCase() || "C";
@@ -563,3 +571,13 @@ document.querySelector(".primary-nav")?.addEventListener("click", (event) => {
   });
 });
 setMainNavAvailability();
+
+
+function updateSessionSnapshot() {
+  const questions = state.transcript.filter((turn) => turn.speaker === "interviewer").length;
+  const answers = state.transcript.filter((turn) => turn.speaker === "candidate").length;
+  const claims = (state.brief?.projects || []).reduce((total, project) => total + (project.claims?.length || 0), 0);
+  if ($("snapshot-questions")) $("snapshot-questions").textContent = String(questions);
+  if ($("snapshot-answers")) $("snapshot-answers").textContent = String(answers);
+  if ($("snapshot-claims")) $("snapshot-claims").textContent = String(claims);
+}
