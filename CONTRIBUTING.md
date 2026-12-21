@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve the IICPC AI Interviewer. The project is a local-first evidence assistant for human interviewers; changes should keep its sources inspectable and its uncertainty visible.
+Thanks for helping improve the Probe AI. The project is a local-first evidence assistant for human interviewers; changes should keep its sources inspectable and its uncertainty visible.
 
 ## Before changing code
 
