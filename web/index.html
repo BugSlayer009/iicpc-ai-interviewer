@@ -3,41 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101719">
+  <meta name="theme-color" content="#f4f7f2">
   <meta name="description" content="A private, evidence-first workspace for structured technical interviews and project claim review.">
-  <title>IICPC · Interview Room</title>
-  <link rel="stylesheet" href="./styles.css?v=5">
+  <title>Probe AI · Interview Workspace</title>
+  <link rel="stylesheet" href="./styles.css?v=6">
   <script>if (location.protocol === "file:") document.documentElement.classList.add("file-preview");</script>
   <style>
-    html.file-preview, html.file-preview body { min-height: 100%; color: #eef4f0; background: #0b1112; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    html.file-preview, html.file-preview body { min-height: 100%; color: #192821; background: #f4f7f2; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
     html.file-preview body { margin: 0; }
-    html.file-preview .topbar { min-height: 68px; padding: 0 6vw; display: flex; align-items: center; border-bottom: 1px solid #28383a; background: #10191b; }
+    html.file-preview .topbar { min-height: 68px; padding: 0 6vw; display: flex; align-items: center; border-bottom: 1px solid #d9e3da; background: #fff; }
     html.file-preview .top-status, html.file-preview #end-session, html.file-preview .intro-row, html.file-preview #setup, html.file-preview #workspace { display: none !important; }
     html.file-preview main { width: min(720px, calc(100% - 36px)); margin: 9vh auto; padding: 0; }
-    html.file-preview #launch-warning { display: block; padding: 34px; border: 1px solid #3b5050; border-radius: 18px; background: linear-gradient(145deg,#162426,#10191b); box-shadow: 0 28px 90px #0008; }
-    html.file-preview #launch-warning .warning-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: #152016; background: #b9ed69; font-size: 19px; font-weight: 800; }
+    html.file-preview #launch-warning { display: block; padding: 34px; border: 1px solid #d7e1d8; border-radius: 18px; background: linear-gradient(145deg,#fff,#f5f8f3); box-shadow: 0 28px 90px #18342518; }
+    html.file-preview #launch-warning .warning-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: #fff; background: #246343; font-size: 19px; font-weight: 800; }
     html.file-preview #launch-warning h1 { margin: 18px 0 9px; font-size: clamp(27px,5vw,40px); line-height: 1.12; letter-spacing: -.04em; }
-    html.file-preview #launch-warning p, html.file-preview #launch-warning li { color: #a9bbb2; font-size: 14px; line-height: 1.7; }
+    html.file-preview #launch-warning p, html.file-preview #launch-warning li { color: #596c5f; font-size: 14px; line-height: 1.7; }
     html.file-preview #launch-warning ol { padding-left: 22px; margin: 20px 0; }
-    html.file-preview #launch-warning code { padding: 3px 6px; border-radius: 5px; color: #dcf3c5; background: #202d2b; }
+    html.file-preview #launch-warning code { padding: 3px 6px; border-radius: 5px; color: #31553f; background: #e9f1e7; }
     html.file-preview #launch-warning a { display: inline-flex; margin-top: 5px; padding: 12px 16px; border-radius: 9px; color: #152016; background: #b9ed69; font-weight: 700; text-decoration: none; }
-    html.file-preview #launch-warning small { display: block; margin-top: 16px; color: #72827c; }
+    html.file-preview #launch-warning small { display: block; margin-top: 16px; color: #748278; }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="IICPC Interview Room home"><span class="brand-mark">i</span><span>IICPC <b>INTERVIEW ROOM</b></span></a>
+    <a class="brand" href="/" aria-label="Probe AI home"><span class="brand-mark" aria-hidden="true">P</span><span>PROBE <em>AI</em><b>INTERVIEW WORKSPACE</b></span></a>
     <div class="top-status"><span class="status-dot"></span><span id="session-status">SESSION NOT STARTED</span><span id="session-clock" class="count-pill hidden">30:00</span><button id="pause-session" class="button button-quiet hidden" type="button">Pause timer</button></div>
     <button id="end-session" class="button button-quiet" disabled>End session</button>
   </header>
 
   <main>
     <section class="intro-row">
-      <div><p class="eyebrow">EVIDENCE BESIDE THE CONVERSATION</p><h1>Interview with <span>context.</span></h1><p class="lede">Follow the conversation. Check project claims. Keep the sources close.</p></div>
-      <div class="privacy-note"><span class="lock">◈</span><span><b>Local interview workspace</b><small>Session stays in this browser and local server memory.</small></span></div>
+      <div><p class="eyebrow">EVIDENCE, MADE CLEAR</p><h1>Better interviews.<br><span>Stronger evidence.</span></h1><p class="lede">Probe project claims, guide thoughtful questions, and keep every finding close to its source.</p></div>
+      <div class="privacy-note"><span class="lock">◈</span><span><b>Private by design</b><small>Interview data stays in this local workspace.</small></span></div>
     </section>
 
-    <section id="launch-warning" class="launch-warning" role="alert"><span class="warning-mark">i</span><div><p class="eyebrow">LOCAL LAUNCH REQUIRED</p><h1>Open the interview room the right way.</h1><p>This page is a project file, so its interview controls cannot connect to the local service. Start the app with the included launcher, then open the room over its local address.</p><ol><li>Open the <code>iicpc-ai-interviewer</code> project folder.</li><li>Double-click <code>Open Interview Room.bat</code> and leave its console window open.</li><li>Return here and use the button if the room did not open automatically.</li></ol><a href="http://127.0.0.1:8765">Open the running interview room</a><small>If the local address does not open, the launcher console will show whether Python or Git is missing or if another app is using the port.</small></div></section>
+    <section id="launch-warning" class="launch-warning" role="alert"><span class="warning-mark">P</span><div><p class="eyebrow">PROBE AI · LOCAL LAUNCH</p><h1>Start your private interview workspace.</h1><p>This HTML file cannot connect to the interview service. Open Probe AI with the included launcher to use the working app.</p><ol><li>Open your <code>iicpc-ai-interviewer</code> project folder.</li><li>Double-click <code>Open Interview Room.bat</code> and keep its console window open.</li><li>Use the local address that opens in your browser.</li></ol><a href="http://127.0.0.1:8765">Open the running workspace</a><small>If the address does not open, check the launcher's console for a Python, Git, or port error.</small></div></section>
 
     <section id="setup" class="setup-card">
       <div class="section-heading"><div><span class="step-tag">01 / PREPARE</span><h2>Candidate evidence</h2></div><p>Use a local repository clone so project files stay on this computer.</p></div>
@@ -61,7 +61,7 @@
 
     <section id="workspace" class="workspace hidden">
       <div class="workspace-main">
-        <section class="panel conversation-panel">
+        <section id="conversation-section" class="panel conversation-panel">
           <div class="panel-header"><div><span class="step-tag">02 / LIVE SESSION</span><h2>Conversation</h2></div><span id="turn-count" class="count-pill">0 turns</span></div>
           <div class="suggestion-card"><div class="suggestion-top"><span class="spark">✳</span><span>NEXT QUESTION · <b id="question-area">OWNERSHIP</b></span><span class="suggestion-label">SUGGESTED</span></div><p id="suggested-question">Preparing a focused question…</p><div class="suggestion-bottom"><span id="suggested-reason">Based on the project evidence and interview plan.</span><button id="use-question" class="button button-small">Mark as asked <span>→</span></button></div></div>
 
@@ -84,15 +84,37 @@
       <aside class="workspace-side">
         <section class="panel candidate-card"><div class="candidate-avatar" id="avatar">C</div><div><span class="step-tag">CANDIDATE · <span id="session-mode">HUMAN LED</span> · <b id="session-focus">PROJECT</b></span><h2 id="candidate-name">Candidate</h2><p id="candidate-summary">Evidence brief is ready for review</p></div></section>
         <section class="panel github-panel"><div class="panel-header"><div><span class="step-tag">PUBLIC SOURCE · GITHUB API</span><h2>Repository context</h2></div><a id="github-source" class="source-link hidden" href="#" target="_blank" rel="noopener noreferrer">Source ↗</a></div><div id="github-facts" class="github-facts"><p>GitHub facts appear here when a public repository URL is supplied.</p></div><p class="github-caveat">Stars are popularity context. A matching contributor login does not verify identity or ownership.</p></section>
-        <section class="panel evidence-panel"><div class="panel-header"><div><span class="step-tag">03 / VERIFY</span><h2>Evidence desk</h2></div><button id="refresh-notes" class="icon-button" title="Refresh notes">↻</button></div><div id="evidence-summary" class="evidence-summary"></div><div id="claims-list" class="claims-list"></div><div class="evidence-footnote"><span>i</span> “Unverified” means the available source did not establish the claim. It does not mean the claim is false.</div></section>
-        <section class="panel interviewer-notes"><div class="panel-header"><div><span class="step-tag">PRIVATE · INTERVIEWER ONLY</span><h2>Working notes</h2></div><span id="notes-saved" class="speech-state">Saved locally</span></div><textarea id="private-notes" rows="5" maxlength="10000" placeholder="Capture observations or follow-up topics. These notes are saved only in this local server session."></textarea><button id="save-notes" class="button button-small" type="button">Save notes</button></section>
-        <section class="panel quick-report"><div class="panel-header"><div><span class="step-tag">04 / WRAP UP</span><h2>Session report</h2></div></div><p>Keep the questions, answer signals, and cited evidence together for the interviewer’s review.</p><button id="view-report" class="button button-outline">Review report <span>↗</span></button></section>
+        <section id="evidence-section" class="panel evidence-panel"><div class="panel-header"><div><span class="step-tag">03 / VERIFY</span><h2>Evidence desk</h2></div><button id="refresh-notes" class="icon-button" title="Refresh notes">↻</button></div><div id="evidence-summary" class="evidence-summary"></div><div id="claims-list" class="claims-list"></div><div class="evidence-footnote"><span>i</span> “Unverified” means the available source did not establish the claim. It does not mean the claim is false.</div></section>
+        <section id="notes-section" class="panel interviewer-notes"><div class="panel-header"><div><span class="step-tag">PRIVATE · INTERVIEWER ONLY</span><h2>Working notes</h2></div><span id="notes-saved" class="speech-state">Saved locally</span></div><textarea id="private-notes" rows="5" maxlength="10000" placeholder="Capture observations or follow-up topics. These notes are saved only in this local server session."></textarea><button id="save-notes" class="button button-small" type="button">Save notes</button></section>
+        <section id="report-section" class="panel quick-report"><div class="panel-header"><div><span class="step-tag">04 / WRAP UP</span><h2>Session report</h2></div></div><p>Keep the questions, answer signals, and cited evidence together for the interviewer’s review.</p><button id="view-report" class="button button-outline">Review report <span>↗</span></button></section>
       </aside>
     </section>
     <dialog id="report-dialog" class="report-dialog"><div class="dialog-head"><div><span class="step-tag">INTERVIEW SUMMARY</span><h2>Session report</h2></div><button id="close-report" class="icon-button" aria-label="Close report">×</button></div><div id="report-content" class="report-content"></div><details class="report-raw"><summary>View raw report data</summary><pre id="report-json"></pre></details><button id="download-report" class="button button-primary">Download JSON <span>↓</span></button></dialog>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </main>
-  <script src="./app.js?v=5" defer></script>
+  <div class="probe-agent" id="probe-agent">
+    <button id="agent-toggle" class="agent-toggle" type="button" aria-controls="agent-panel" aria-expanded="false" aria-label="Open Probe AI guide">
+      <span class="agent-toggle-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="8" y="10" width="32" height="29" rx="11" fill="currentColor"/><path d="M24 5v6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="5" r="3" fill="currentColor"/><circle cx="18" cy="23" r="2.7" fill="#fff"/><circle cx="30" cy="23" r="2.7" fill="#fff"/><path d="M18 31c3 3 9 3 12 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></span>
+      <span>Guide</span><span class="agent-toggle-chevron" aria-hidden="true">‹</span>
+    </button>
+    <aside id="agent-panel" class="agent-panel" aria-label="Probe AI companion" aria-hidden="true">
+      <div class="agent-panel-head">
+        <div class="agent-heading"><span class="agent-mini-mark" aria-hidden="true">P</span><span><strong>Probe Guide</strong><small>Your interview companion</small></span></div>
+        <button id="agent-close" class="agent-close" type="button" aria-label="Close guide">×</button>
+      </div>
+      <p id="agent-tip" class="agent-tip">Start with a candidate label, role, and project evidence. Your workspace stays local.</p>
+      <nav id="agent-nav" class="agent-nav" aria-label="Interview sections">
+        <span id="guide-character" class="guide-character" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="7" y="10" width="34" height="30" rx="12" fill="currentColor"/><path d="M24 5v5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="5" r="3" fill="currentColor"/><circle cx="18" cy="23" r="3" fill="#fff"/><circle cx="30" cy="23" r="3" fill="#fff"/><path d="M18 31c3.5 3.5 8.5 3.5 12 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></span>
+        <button class="guide-nav-button" type="button" data-guide="setup" data-section="setup"><span class="guide-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8l3 3v13H5V4h3Zm0 0v4h8V4M8 12h8M8 16h6"/></svg></span><span><strong>Setup</strong><small>Prepare candidate evidence</small></span><span class="guide-nav-arrow" aria-hidden="true">→</span></button>
+        <button class="guide-nav-button" type="button" data-guide="conversation" data-section="conversation-section"><span class="guide-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 9 9 0 0 1-4-.9L4 20l1.2-3.5A7 7 0 0 1 4 12c0-4.2 3.6-7.5 8-7.5s8 2.8 8 7Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg></span><span><strong>Conversation</strong><small>Follow the interview</small></span><span class="guide-nav-arrow" aria-hidden="true">→</span></button>
+        <button class="guide-nav-button" type="button" data-guide="evidence" data-section="evidence-section"><span class="guide-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.5 4.5M8 11h5.5M10.75 8v6"/></svg></span><span><strong>Evidence</strong><small>Inspect the sources</small></span><span class="guide-nav-arrow" aria-hidden="true">→</span></button>
+        <button class="guide-nav-button" type="button" data-guide="notes" data-section="notes-section"><span class="guide-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4"/></svg></span><span><strong>Notes</strong><small>Keep private observations</small></span><span class="guide-nav-arrow" aria-hidden="true">→</span></button>
+        <button class="guide-nav-button" type="button" data-guide="report" data-section="report-section"><span class="guide-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19V5M5 19h15M9 16v-4M13 16V8M17 16v-7"/></svg></span><span><strong>Report</strong><small>Review findings and export</small></span><span class="guide-nav-arrow" aria-hidden="true">→</span></button>
+      </nav>
+      <div class="agent-panel-foot"><span class="agent-pulse"></span> Sources stay close to every conclusion</div>
+    </aside>
+  </div>
+  <script src="./app.js?v=6" defer></script>
 </body>
 </html>
 
