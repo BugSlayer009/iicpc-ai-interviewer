@@ -38,7 +38,8 @@ function setLive(active) {
   $("setup").classList.toggle("hidden", active);
   $("workspace").classList.toggle("hidden", !active);
   $("session-clock").classList.toggle("hidden", !active);
-  $("pause-session").classList.toggle("hidden", !active);\n  setGuideAvailability();
+  $("pause-session").classList.toggle("hidden", !active);
+  setGuideAvailability();
 }
 
 function applySessionInfo(info) {
