@@ -1,16 +1,16 @@
 <div align="center">
 
-# IICPC AI Interviewer
+# Probe AI
 
-### An evidence desk for technical interviews.
+### An evidence-first workspace for thoughtful technical interviews.
 
-Prepare a source-linked project brief, follow the conversation, and leave with reviewable notes—all in a local-first interviewer workspace.
+Probe AI helps interviewers prepare a source-linked project brief, follow the conversation, and leave with reviewable notes in a local-first workspace.
 
 <br>
 
-![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-202b2a?style=flat-square&logo=python&logoColor=c9f36a)
-![Local first](https://img.shields.io/badge/processing-local--first-202b2a?style=flat-square&logo=github&logoColor=77d3b4)
-![IICPC](https://img.shields.io/badge/IICPC-Winter%20AI%20Hackathon-202b2a?style=flat-square)
+![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-24553a?style=flat-square&logo=python&logoColor=c7e8b3)
+![Local first](https://img.shields.io/badge/processing-local--first-24553a?style=flat-square&logo=github&logoColor=76bd8f)
+![IICPC](https://img.shields.io/badge/IICPC-Winter%20AI%20Hackathon-24553a?style=flat-square)
 [![Tests](https://github.com/BugSlayer009/iicpc-ai-interviewer/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/BugSlayer009/iicpc-ai-interviewer/actions/workflows/tests.yml)
 
 <br>
@@ -35,7 +35,7 @@ This project brings those materials beside the conversation. It reads one local 
 
 <p align="center"><img src="assets/evidence-pulse.svg" alt="Source checked: evidence travels with each conclusion" width="360"></p>
 
-## What is implemented
+## What Probe AI includes
 
 | Capability | What it does | How it works |
 | --- | --- | --- |
@@ -164,7 +164,7 @@ The browser speech feature is an optional input helper. It places recognized tex
 | JSON over stdin/stdout | Matches the harness's process contract and keeps output machine-readable | Docker and class-mode runner |
 | GitHub REST API | Adds public repository context in the optional local-room flow | `github_public.py`; no credentials or resume data are sent |
 
-## Quick start
+## Quick start with Probe AI
 
 ### Windows interview room
 
