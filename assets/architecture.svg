@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1240" height="430" viewBox="0 0 1240 430" role="img" aria-labelledby="title desc">
-  <title id="title">IICPC AI Interviewer architecture</title>
+  <title id="title">Probe AI architecture</title>
   <desc id="desc">Interviewer inputs pass through a local browser room and deterministic Python evidence engine. Citations and the interview report return to the interviewer. Public GitHub context is optional.</desc>
   <defs>
     <linearGradient id="surface" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#182326"/><stop offset="1" stop-color="#131d1f"/></linearGradient>
