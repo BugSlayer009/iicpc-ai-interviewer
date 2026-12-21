@@ -32,6 +32,8 @@ function toast(message) {
 
 function setLive(active) {
   state.active = active;
+  document.body.classList.toggle("session-live", active);
+  selectedMainSection = active ? "conversation" : "setup";
   $("session-status").textContent = active ? "SESSION LIVE · LOCAL" : "SESSION NOT STARTED";
   document.querySelector(".status-dot").classList.toggle("live", active);
   $("end-session").disabled = !active;
@@ -40,6 +42,7 @@ function setLive(active) {
   $("session-clock").classList.toggle("hidden", !active);
   $("pause-session").classList.toggle("hidden", !active);
   setGuideAvailability();
+  setMainNavAvailability();
 }
 
 function applySessionInfo(info) {
@@ -528,3 +531,35 @@ document.addEventListener("keydown", (event) => {
 });
 window.addEventListener("resize", () => { if ($("agent-panel").classList.contains("is-open")) updateGuidePosition(guideActive, false); });
 setGuideAvailability();
+
+
+let selectedMainSection = "setup";
+const mainNavTargets = {
+  setup: "setup",
+  conversation: "conversation-section",
+  evidence: "evidence-section",
+  notes: "notes-section",
+  report: "report-section"
+};
+function setMainNavAvailability() {
+  document.querySelectorAll("[data-app-nav]").forEach((button) => {
+    const key = button.dataset.appNav;
+    const enabled = state.active ? key !== "setup" : key === "setup";
+    button.disabled = !enabled;
+    const active = key === selectedMainSection;
+    if (active) button.setAttribute("aria-current", "location"); else button.removeAttribute("aria-current");
+  });
+}
+document.querySelector(".primary-nav")?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-app-nav]");
+  if (!button || button.disabled) return;
+  const key = button.dataset.appNav;
+  selectedMainSection = key;
+  setMainNavAvailability();
+  if (key === "report") { $("view-report").click(); return; }
+  document.getElementById(mainNavTargets[key])?.scrollIntoView({
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    block: "start"
+  });
+});
+setMainNavAvailability();
