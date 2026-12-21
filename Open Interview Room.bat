@@ -1,8 +1,8 @@
 @echo off
 setlocal
-title IICPC Interview Room - Local Server
+title Probe AI Interview Workspace - Local Server
 cd /d "%~dp0"
-echo Starting the IICPC Interview Room...
+echo Starting the Probe AI Interview Workspace...
 echo Keep this window open while you use the app.
 echo.
 where git >nul 2>&1
