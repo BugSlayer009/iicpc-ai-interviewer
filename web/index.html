@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f4f7f2">
   <meta name="description" content="A private, evidence-first workspace for structured technical interviews and project claim review.">
   <title>Probe AI · Interview Workspace</title>
-  <link rel="stylesheet" href="./styles.css?v=7">
+  <link rel="stylesheet" href="./styles.css?v=8">
   <script>if (location.protocol === "file:") document.documentElement.classList.add("file-preview");</script>
   <style>
     html.file-preview, html.file-preview body { min-height: 100%; color: #192821; background: #f4f7f2; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
@@ -36,11 +36,11 @@
     <div class="sidebar-brand"><span class="sidebar-brand-mark">P</span><span><strong>Probe AI</strong><small>INTERVIEW INTELLIGENCE</small></span></div>
     <p class="sidebar-label">WORKSPACE</p>
     <nav class="primary-nav" aria-label="Workspace sections">
-      <button type="button" class="primary-nav-item is-active" data-app-nav="setup"><span class="primary-nav-icon">▣</span><span>Setup</span><span class="nav-key">01</span></button>
-      <button type="button" class="primary-nav-item" data-app-nav="conversation" disabled><span class="primary-nav-icon">◌</span><span>Live session</span><span class="nav-key">02</span></button>
-      <button type="button" class="primary-nav-item" data-app-nav="evidence" disabled><span class="primary-nav-icon">⌕</span><span>Evidence</span><span class="nav-key">03</span></button>
-      <button type="button" class="primary-nav-item" data-app-nav="notes" disabled><span class="primary-nav-icon">▤</span><span>Notes</span><span class="nav-key">04</span></button>
-      <button type="button" class="primary-nav-item" data-app-nav="report" disabled><span class="primary-nav-icon">▥</span><span>Report</span><span class="nav-key">05</span></button>
+      <button type="button" class="primary-nav-item is-active" data-app-nav="setup"><span class="primary-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM15 4v5h4M8 13h8M8 16h6"/></svg></span><span>Setup</span><span class="nav-key">01</span></button>
+      <button type="button" class="primary-nav-item" data-app-nav="conversation" disabled><span class="primary-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 9 9 0 0 1-4-.9L4 20l1.2-3.5A7 7 0 0 1 4 12c0-4.2 3.6-7.5 8-7.5s8 2.8 8 7Z"/></svg></span><span>Live session</span><span class="nav-key">02</span></button>
+      <button type="button" class="primary-nav-item" data-app-nav="evidence" disabled><span class="primary-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10.5h5"/></svg></span><span>Evidence</span><span class="nav-key">03</span></button>
+      <button type="button" class="primary-nav-item" data-app-nav="notes" disabled><span class="primary-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4"/></svg></span><span>Notes</span><span class="nav-key">04</span></button>
+      <button type="button" class="primary-nav-item" data-app-nav="report" disabled><span class="primary-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V5M5 19h15M9 16v-4M13 16V8M17 16v-7"/></svg></span><span>Report</span><span class="nav-key">05</span></button>
     </nav>
     <div class="sidebar-spacer"></div>
     <div class="sidebar-trust"><span class="trust-dot"></span><span><strong>Evidence first</strong><small>Unverified is not false.</small></span></div>
@@ -78,28 +78,28 @@
       <div class="workspace-main">
         <section id="conversation-section" class="panel conversation-panel">
           <div class="panel-header"><div><span class="step-tag">02 / LIVE SESSION</span><h2>Conversation</h2></div><span id="turn-count" class="count-pill">0 turns</span></div>
-          <div class="suggestion-card"><div class="suggestion-top"><span class="spark">✳</span><span>NEXT QUESTION · <b id="question-area">OWNERSHIP</b></span><span class="suggestion-label">SUGGESTED</span></div><p id="suggested-question">Preparing a focused question…</p><div class="suggestion-bottom"><span id="suggested-reason">Based on the project evidence and interview plan.</span><button id="use-question" class="button button-small">Mark as asked <span>→</span></button></div></div>
+          <div class="suggestion-card"><div class="suggestion-top"><span class="spark">✳</span><span>NEXT QUESTION · <b id="question-area">OWNERSHIP</b></span><span class="suggestion-label">SUGGESTED</span></div><p id="suggested-question">Preparing a focused question…</p><div class="suggestion-bottom"><span id="suggested-reason">Based on the project evidence and interview plan.</span><div class="question-actions"><button id="suggest-next" class="button button-small" type="button">Suggest next</button><button id="jump-notes" class="button button-small" type="button">Add note</button><button id="use-question" class="button button-small button-asked" type="button">Mark as asked <span>→</span></button></div></div></div>
 
           <div class="transcript-toolbar"><div><span class="step-tag">LIVE TRANSCRIPT</span><span class="speech-state" id="speech-state">Ready</span></div><div class="speaker-control"><label for="speaker">Speaker</label><select id="speaker"><option value="interviewer">Interviewer</option><option value="candidate">Candidate</option></select><button id="mic-button" class="button button-mic" title="Toggle microphone"><span>◉</span> Start mic</button></div></div>
-          <p class="mic-disclosure">Speech recognition support varies. If this browser cannot recognize speech on-device, enable its online speech service below before sending audio. Typed transcript entry stays available.</p>
-          <label class="online-consent"><input id="online-consent" type="checkbox"> Allow this browser’s online speech service if on-device recognition is unavailable.</label>
-          <section class="recording-panel" aria-label="Optional interview recording">
-            <div class="recording-head"><div><b>Optional local recording</b><small id="recording-state">Off · nothing is being recorded</small></div><span id="recording-time" class="count-pill">00:00</span></div>
+          <details class="speech-details"><summary>Speech settings &amp; privacy</summary><p class="mic-disclosure">Speech recognition support varies. If this browser cannot recognize speech on-device, enable its online speech service below before sending audio. Typed transcript entry stays available.</p>
+            <label class="online-consent"><input id="online-consent" type="checkbox"> Allow this browser’s online speech service if on-device recognition is unavailable.</label></details>
+          <details class="recording-panel">
+            <summary class="recording-head"><span><b>Optional local recording</b><small id="recording-state">Off · nothing is being recorded</small></span><span class="recording-summary-right"><span id="recording-time" class="count-pill">00:00</span><span class="recording-chevron" aria-hidden="true">⌄</span></span></summary>
             <label class="recording-consent"><input id="recording-consent" type="checkbox"> Both participants have agreed to record this session.</label>
             <div class="recording-controls"><button id="camera-preview" class="button button-small" type="button">Enable camera preview</button><button id="record-button" class="button button-small" type="button">Start recording</button><button id="save-recording" class="button button-small" type="button" disabled>Download recording</button></div>
             <video id="camera-view" class="camera-view hidden" autoplay muted playsinline aria-label="Camera preview"></video>
             <p class="recording-disclosure">Recording stays in this browser until you download it. It is never uploaded or included in session reports. Refreshing or closing the tab clears an unsaved recording. Browser device support varies.</p>
-          </section>
+          </details>
           <div id="transcript" class="transcript-list"><div class="transcript-empty"><span>◌</span><b>Your conversation appears here</b><small>Choose the current speaker, then use the mic or type a turn below.</small></div></div>
           <form id="turn-form" class="turn-entry"><label for="turn-text" class="sr-only">Transcript text</label><textarea id="turn-text" rows="2" placeholder="Type what was said…" required></textarea><button class="button button-primary" type="submit">Add turn <span>↗</span></button></form>
-          <div class="transcript-actions"><button id="suggest-next" class="text-button">Suggest next question <span>→</span></button><button id="export-session" class="text-button">Export session notes <span>↓</span></button></div>
+          <div class="transcript-actions"><button id="export-session" class="text-button">Export session notes <span>↓</span></button></div>
         </section>
       </div>
 
       <aside class="workspace-side">
         <section class="panel candidate-card"><div class="candidate-avatar" id="avatar">C</div><div><span class="step-tag">CANDIDATE · <span id="session-mode">HUMAN LED</span> · <b id="session-focus">PROJECT</b></span><h2 id="candidate-name">Candidate</h2><p id="candidate-summary">Evidence brief is ready for review</p></div></section>
         <section class="panel github-panel"><div class="panel-header"><div><span class="step-tag">PUBLIC SOURCE · GITHUB API</span><h2>Repository context</h2></div><a id="github-source" class="source-link hidden" href="#" target="_blank" rel="noopener noreferrer">Source ↗</a></div><div id="github-facts" class="github-facts"><p>GitHub facts appear here when a public repository URL is supplied.</p></div><p class="github-caveat">Stars are popularity context. A matching contributor login does not verify identity or ownership.</p></section>
-        <section id="evidence-section" class="panel evidence-panel"><div class="panel-header"><div><span class="step-tag">03 / VERIFY</span><h2>Evidence desk</h2></div><button id="refresh-notes" class="icon-button" title="Refresh notes">↻</button></div><div id="evidence-summary" class="evidence-summary"></div><div id="claims-list" class="claims-list"></div><div class="evidence-footnote"><span>i</span> “Unverified” means the available source did not establish the claim. It does not mean the claim is false.</div></section>
+        <section id="evidence-section" class="panel evidence-panel"><div class="panel-header"><div><span class="step-tag">03 / VERIFY</span><h2>Evidence intelligence</h2></div><button id="refresh-notes" class="icon-button" title="Refresh notes">↻</button></div><div id="evidence-summary" class="evidence-summary"></div><div id="claims-list" class="claims-list"></div><div class="evidence-footnote"><span>i</span> “Unverified” means the available source did not establish the claim. It does not mean the claim is false.</div></section>
         <section id="notes-section" class="panel interviewer-notes"><div class="panel-header"><div><span class="step-tag">PRIVATE · INTERVIEWER ONLY</span><h2>Working notes</h2></div><span id="notes-saved" class="speech-state">Saved locally</span></div><textarea id="private-notes" rows="5" maxlength="10000" placeholder="Capture observations or follow-up topics. These notes are saved only in this local server session."></textarea><button id="save-notes" class="button button-small" type="button">Save notes</button></section>
         <section id="report-section" class="panel quick-report"><div class="panel-header"><div><span class="step-tag">04 / WRAP UP</span><h2>Session report</h2></div></div><p>Keep the questions, answer signals, and cited evidence together for the interviewer’s review.</p><button id="view-report" class="button button-outline">Review report <span>↗</span></button></section>
       </aside>
@@ -137,7 +137,7 @@
       <div class="agent-panel-foot"><span class="agent-pulse"></span> Sources stay close to every conclusion</div>
     </aside>
   </div>
-  <script src="./app.js?v=7" defer></script>
+  <script src="./app.js?v=8" defer></script>
 </body>
 </html>
 
