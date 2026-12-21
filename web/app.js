@@ -5,8 +5,8 @@ const state = { active: false, pending: false, turns: 0, transcript: [], githubF
 
 if (window.location.protocol === "file:") {
   $("launch-warning").classList.remove("hidden");
-  $("setup-form").querySelectorAll("input, textarea, button").forEach((control) => { control.disabled = true; });
-}
+  $("setup").classList.add("hidden"); $("workspace").classList.add("hidden");
+} else $("launch-warning").classList.add("hidden");
 
 async function api(path, body, method = "POST") {
   let response;
