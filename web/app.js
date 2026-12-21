@@ -581,3 +581,10 @@ function updateSessionSnapshot() {
   if ($("snapshot-answers")) $("snapshot-answers").textContent = String(answers);
   if ($("snapshot-claims")) $("snapshot-claims").textContent = String(claims);
 }
+
+$("jump-notes").addEventListener("click", () => {
+  selectedMainSection = "notes";
+  setMainNavAvailability();
+  $("private-notes").focus({ preventScroll: true });
+  $("notes-section").scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+});
