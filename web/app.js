@@ -38,7 +38,7 @@ function setLive(active) {
   $("setup").classList.toggle("hidden", active);
   $("workspace").classList.toggle("hidden", !active);
   $("session-clock").classList.toggle("hidden", !active);
-  $("pause-session").classList.toggle("hidden", !active);
+  $("pause-session").classList.toggle("hidden", !active);\n  setGuideAvailability();
 }
 
 function applySessionInfo(info) {
@@ -329,7 +329,7 @@ $("save-recording").addEventListener("click", () => {
   if (!state.recordingBlob?.size) return;
   const url = URL.createObjectURL(state.recordingBlob); const link = document.createElement("a");
   const extension = state.recordingBlob.type.includes("mp4") ? "mp4" : "webm";
-  link.href = url; link.download = `iicpc-interview-recording.${extension}`; state.recordingDownloaded = true; link.click();
+  link.href = url; link.download = `probe-ai-interview-recording.${extension}`; state.recordingDownloaded = true; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
@@ -447,7 +447,7 @@ $("download-report").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify({ candidate_id: state.candidateId, interview_mode: state.mode, focus: state.focus,
     duration_minutes: state.durationMinutes, private_interviewer_notes: $("private-notes").value, report: state.lastReport,
     transcript: state.transcript, github_repository_context: state.githubFacts }, null, 2)], { type: "application/json" });
-  const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "iicpc-interview-session.json"; link.click(); URL.revokeObjectURL(link.href);
+  const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "probe-ai-interview-session.json"; link.click(); URL.revokeObjectURL(link.href);
 });
 
 window.addEventListener("beforeunload", () => { if (state.listening) stopMic(); if (state.recorder?.state === "recording") state.recorder.stop(); releaseMedia(); });
@@ -463,3 +463,67 @@ if (window.location.protocol !== "file:") {
   }).catch(() => toast("Could not check the local interview session. Reload after starting the server."));
 }
 
+
+
+const guideCopy = {
+  setup: ["Prepare the evidence", "Add the role, resume, and local repository. Probe AI reads the checkout as data and keeps the interviewer in control."],
+  conversation: ["Follow the conversation", "Review a focused question, record what was actually asked, and capture the candidate’s answer in the transcript."],
+  evidence: ["Inspect the evidence", "Check each claim beside its source. Unverified means the available evidence did not establish it; it is not a falsehood verdict."],
+  notes: ["Keep useful notes", "Save private observations and follow-up topics for this local session. Notes stay in the running server’s memory."],
+  report: ["Review the session", "Bring the conversation, provisional signals, and source citations together for a careful interviewer review."]
+};
+let guideActive = "setup";
+function updateGuidePosition(key, animate = true) {
+  const nav = $("agent-nav"), button = nav?.querySelector(`[data-guide="${key}"]`), character = $("guide-character");
+  if (!nav || !button || !character) return;
+  const top = button.offsetTop + (button.offsetHeight - character.offsetHeight) / 2;
+  character.style.setProperty("--guide-y", `${top}px`);
+  character.classList.toggle("guide-character-settled", animate);
+}
+function chooseGuideSection(key) {
+  guideActive = key;
+  const [title, copy] = guideCopy[key] || guideCopy.setup;
+  $("agent-tip").innerHTML = `<strong>${title}</strong><span>${copy}</span>`;
+  document.querySelectorAll(".guide-nav-button").forEach((button) => {
+    const active = button.dataset.guide === key;
+    button.classList.toggle("is-active", active);
+    if (active) button.setAttribute("aria-current", "location"); else button.removeAttribute("aria-current");
+  });
+  updateGuidePosition(key);
+}
+function setGuideAvailability() {
+  document.querySelectorAll(".guide-nav-button").forEach((button) => {
+    button.disabled = state.active ? button.dataset.guide === "setup" : button.dataset.guide !== "setup";
+  });
+  if (state.active && guideActive === "setup") chooseGuideSection("conversation");
+  if (!state.active && guideActive !== "setup") chooseGuideSection("setup");
+}
+function setGuideOpen(open) {
+  const panel = $("agent-panel"), toggle = $("agent-toggle");
+  panel.classList.toggle("is-open", open);
+  panel.setAttribute("aria-hidden", String(!open));
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.setAttribute("aria-label", open ? "Close Probe AI guide" : "Open Probe AI guide");
+  $("probe-agent").classList.toggle("guide-open", open);
+  if (open) requestAnimationFrame(() => updateGuidePosition(guideActive, false));
+}
+$("agent-toggle").addEventListener("click", () => setGuideOpen(!$("agent-panel").classList.contains("is-open")));
+$("agent-close").addEventListener("click", () => { setGuideOpen(false); $("agent-toggle").focus(); });
+$("agent-nav").addEventListener("click", (event) => {
+  const button = event.target.closest(".guide-nav-button");
+  if (!button || button.disabled) return;
+  const key = button.dataset.guide;
+  chooseGuideSection(key);
+  if (key === "report") {
+    $("view-report").click();
+    if (window.matchMedia("(max-width: 760px)").matches) setGuideOpen(false);
+    return;
+  }
+  document.getElementById(button.dataset.section)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  if (window.matchMedia("(max-width: 760px)").matches) setGuideOpen(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && $("agent-panel").classList.contains("is-open")) setGuideOpen(false);
+});
+window.addEventListener("resize", () => { if ($("agent-panel").classList.contains("is-open")) updateGuidePosition(guideActive, false); });
+setGuideAvailability();
