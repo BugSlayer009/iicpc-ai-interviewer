@@ -4,6 +4,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from interviewer.storage import WorkspaceStore
 from interviewer.webapp import Handler
 
 
@@ -61,6 +62,27 @@ class WebStartTest(unittest.TestCase):
         self.assertEqual(handler.server.session_notes, "Ask about rollback plan.")
         with self.assertRaises(ValueError):
             handler.dispatch("/api/session-note", {"notes": "x" * 10001})
+
+    def test_workspace_store_save_list_and_compare(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = WorkspaceStore(db_path=os.path.join(tmp, "ws.db"))
+            r1 = {"verdict": "Author", "evidence": [{"type": "resume", "quote": "A"}], "projects": [],
+                  "skills": {"ownership": {"level": 3, "evidence": [{"type": "answer", "turn": 1, "quote": "x"}]}},
+                  "job_fit": [], "heuristics": []}
+            r2 = {"verdict": "Inconclusive", "evidence": [], "projects": [],
+                  "skills": {"ownership": {"level": None, "evidence": []}},
+                  "job_fit": [], "heuristics": []}
+            id1 = store.save_interview(candidate_id="Alice", repo_name="app-a", mode="copilot", focus="project",
+                                       duration_minutes=30, brief={"summary": "ok"}, transcript=[], report=r1)
+            id2 = store.save_interview(candidate_id="Bob", repo_name="app-b", mode="copilot", focus="project",
+                                       duration_minutes=30, brief={"summary": "ok"}, transcript=[], report=r2)
+            items = store.list_interviews()
+            self.assertEqual(len(items), 2)
+            handler = object.__new__(Handler)
+            handler.server = SimpleNamespace(store=store, copilot=None)
+            ranked = handler.dispatch("/api/compare", {"ids": [id1, id2]})
+            self.assertEqual(len(ranked["ranking"]), 2)
+            self.assertTrue(ranked["ranking"][0]["candidate"].startswith("Alice"))
 
 
 if __name__ == "__main__":

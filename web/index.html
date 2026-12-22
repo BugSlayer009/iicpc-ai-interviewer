@@ -3,141 +3,387 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f7f2">
-  <meta name="description" content="A private, evidence-first workspace for structured technical interviews and project claim review.">
-  <title>Probe AI · Interview Workspace</title>
-  <link rel="stylesheet" href="./styles.css?v=8">
-  <script>if (location.protocol === "file:") document.documentElement.classList.add("file-preview");</script>
-  <style>
-    html.file-preview, html.file-preview body { min-height: 100%; color: #192821; background: #f4f7f2; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
-    html.file-preview body { margin: 0; }
-    html.file-preview .topbar { min-height: 68px; padding: 0 6vw; display: flex; align-items: center; border-bottom: 1px solid #d9e3da; background: #fff; }
-    html.file-preview .top-status, html.file-preview #end-session, html.file-preview .intro-row, html.file-preview #setup, html.file-preview #workspace { display: none !important; }
-    html.file-preview main { width: min(720px, calc(100% - 36px)); margin: 9vh auto; padding: 0; }
-    html.file-preview #launch-warning { display: block; padding: 34px; border: 1px solid #d7e1d8; border-radius: 18px; background: linear-gradient(145deg,#fff,#f5f8f3); box-shadow: 0 28px 90px #18342518; }
-    html.file-preview #launch-warning .warning-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: #fff; background: #246343; font-size: 19px; font-weight: 800; }
-    html.file-preview #launch-warning h1 { margin: 18px 0 9px; font-size: clamp(27px,5vw,40px); line-height: 1.12; letter-spacing: -.04em; }
-    html.file-preview #launch-warning p, html.file-preview #launch-warning li { color: #596c5f; font-size: 14px; line-height: 1.7; }
-    html.file-preview #launch-warning ol { padding-left: 22px; margin: 20px 0; }
-    html.file-preview #launch-warning code { padding: 3px 6px; border-radius: 5px; color: #31553f; background: #e9f1e7; }
-    html.file-preview #launch-warning a { display: inline-flex; margin-top: 5px; padding: 12px 16px; border-radius: 9px; color: #152016; background: #b9ed69; font-weight: 700; text-decoration: none; }
-    html.file-preview #launch-warning small { display: block; margin-top: 16px; color: #748278; }
-  </style>
+  <meta name="theme-color" content="#F5FAFC">
+  <meta name="description" content="Probe AI — 3D-powered Interview Intelligence Platform for evidence-first technical interviews.">
+  <title>Probe AI · Interview Intelligence</title>
+  <link rel="stylesheet" href="./styles.css?v=12">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="Probe AI home"><span class="brand-mark" aria-hidden="true">P</span><span>PROBE <em>AI</em><b>INTERVIEW WORKSPACE</b></span></a>
-    <div id="top-candidate" class="top-candidate hidden"><span id="top-avatar" class="top-candidate-avatar">C</span><span><strong id="top-candidate-name">Candidate</strong><small id="top-candidate-focus">Interview workspace</small></span></div>
-    <div class="top-status"><span class="status-dot"></span><span id="session-status">SESSION NOT STARTED</span><span id="session-clock" class="count-pill hidden">30:00</span><button id="pause-session" class="button button-quiet hidden" type="button">Pause timer</button></div>
-    <button id="end-session" class="button button-quiet" disabled>End session</button>
-  </header>
+  <!-- ================= 1. 3D LANDING ECOSYSTEM ================= -->
+  <section id="landing-view" class="landing-view">
+    <div id="city-canvas-wrap" aria-hidden="true">
+      <div class="city-fallback">
+        <div class="city-fallback-core">PROBE AI</div>
+      </div>
+    </div>
 
-  <aside class="app-sidebar" aria-label="Workspace navigation">
-    <div class="sidebar-brand"><span class="sidebar-brand-mark">P</span><span><strong>Probe AI</strong><small>INTERVIEW INTELLIGENCE</small></span></div>
-    <p class="sidebar-label">WORKSPACE</p>
-    <nav class="primary-nav" aria-label="Workspace sections">
-      <button type="button" class="primary-nav-item is-active" data-app-nav="setup"><span class="primary-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM15 4v5h4M8 13h8M8 16h6"/></svg></span><span>Setup</span><span class="nav-key">01</span></button>
-      <button type="button" class="primary-nav-item" data-app-nav="conversation" disabled><span class="primary-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 9 9 0 0 1-4-.9L4 20l1.2-3.5A7 7 0 0 1 4 12c0-4.2 3.6-7.5 8-7.5s8 2.8 8 7Z"/></svg></span><span>Live session</span><span class="nav-key">02</span></button>
-      <button type="button" class="primary-nav-item" data-app-nav="evidence" disabled><span class="primary-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10.5h5"/></svg></span><span>Evidence</span><span class="nav-key">03</span></button>
-      <button type="button" class="primary-nav-item" data-app-nav="notes" disabled><span class="primary-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4"/></svg></span><span>Notes</span><span class="nav-key">04</span></button>
-      <button type="button" class="primary-nav-item" data-app-nav="report" disabled><span class="primary-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V5M5 19h15M9 16v-4M13 16V8M17 16v-7"/></svg></span><span>Report</span><span class="nav-key">05</span></button>
-    </nav>
-    <div class="sidebar-spacer"></div>
-    <div class="sidebar-trust"><span class="trust-dot"></span><span><strong>Evidence first</strong><small>Unverified is not false.</small></span></div>
-    <div class="sidebar-foot">IICPC WINTER AI HACKATHON</div>
-  </aside>
-  <main>
-    <section class="intro-row">
-      <div><p class="eyebrow">INTERVIEW INTELLIGENCE · LOCAL WORKSPACE</p><h1>Better interviews.<br><span>Stronger evidence.</span></h1><p class="lede">Follow the conversation, inspect project claims, and keep every finding close to its source.</p></div>
-      <div class="privacy-note"><span class="lock">◈</span><span><b>Private by design</b><small>Interview data stays in this local workspace.</small></span></div>
-    </section>
+    <div id="hud-layer" class="hud-layer" aria-label="Interactive 3D Intelligence Platforms"></div>
 
-    <section id="launch-warning" class="launch-warning" role="alert"><span class="warning-mark">P</span><div><p class="eyebrow">PROBE AI · LOCAL LAUNCH</p><h1>Start your private interview workspace.</h1><p>This HTML file cannot connect to the interview service. Open Probe AI with the included launcher to use the working app.</p><ol><li>Open your <code>iicpc-ai-interviewer</code> project folder.</li><li>Double-click <code>Open Interview Room.bat</code> and keep its console window open.</li><li>Use the local address that opens in your browser.</li></ol><a href="http://127.0.0.1:8765">Open the running workspace</a><small>If the address does not open, check the launcher's console for a Python, Git, or port error.</small></div></section>
-
-    <section id="setup" class="setup-card">
-      <div class="section-heading"><div><span class="step-tag">01 / PREPARE</span><h2>Candidate evidence</h2></div><p>Use a local repository clone so project files stay on this computer.</p></div>
-      <form id="setup-form">
-        <div class="setup-grid">
-          <label class="field">Candidate identifier <span class="optional">optional · name or private label</span><input id="candidate-id" maxlength="100" placeholder="Candidate 01"></label>
-          <label class="field">Interview mode<select id="interview-mode"><option value="copilot">Human-led · interviewer controls questions</option><option value="ai_only">AI-guided · candidate answers planned questions</option></select></label>
-          <label class="field">Interview focus<select id="interview-focus"><option value="project">Project-based technical</option><option value="software_engineering">Software engineering</option><option value="backend">Backend engineering</option><option value="frontend">Frontend engineering</option><option value="system_design">System design</option><option value="data_structures">Data structures and algorithms</option><option value="computer_science">Computer science fundamentals</option><option value="database">Database engineering</option><option value="machine_learning">Machine learning</option><option value="custom">Custom role focus</option></select></label>
-          <label class="field">Planned duration<select id="interview-duration"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></label>
-          <label class="field field-wide">Resume text<textarea id="resume" rows="7" placeholder="Paste resume text, including project bullets and public profile links…" required></textarea></label>
-          <label class="field field-wide">Job description<textarea id="job" rows="7" placeholder="Paste the role and its requirements…" required></textarea></label>
-          <label class="field">Repository name<input id="repo-name" placeholder="my-project" required></label>
-          <label class="field">Local repository folder<input id="repo-path" placeholder="C:\\Projects\\my-project" required></label>
-          <label class="field field-wide">Build or run output <span class="optional">optional · pasted as evidence, never executed</span><textarea id="build-output" rows="5" placeholder="Paste compiler errors, test output, or runtime logs…"></textarea></label>
-          <label class="field field-wide">Public repository URL <span class="optional">optional</span><input id="repo-url" type="url" placeholder="https://github.com/username/my-project"></label>
-          <label class="field">Candidate GitHub login <span class="optional">optional</span><input id="github-login" autocomplete="off" placeholder="username"></label>
+    <div class="landing-overlay">
+      <header class="landing-header">
+        <div class="brand-lockup">
+          <svg class="brand-logo-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="probeGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#00C99A"/>
+                <stop offset="100%" stop-color="#073D43"/>
+              </linearGradient>
+            </defs>
+            <polygon points="32,4 57,18 57,46 32,60 7,46 7,18" fill="url(#probeGrad)" stroke="#00C99A" stroke-width="2"/>
+            <path d="M23 44V20h12c5.5 0 9 3.2 9 8.2S40.5 36 35 36h-6v8h-6Zm6-14h5.5c2.2 0 3.5-1.1 3.5-2.8s-1.3-2.7-3.5-2.7H29V30Z" fill="#fff"/>
+          </svg>
+          <div>
+            <h1 class="brand-title">Probe <span>AI</span></h1>
+            <p class="brand-sub">Interview Intelligence</p>
+          </div>
         </div>
-        <div class="setup-footer"><p>LinkedIn profile URLs can be recorded as resume context. This version does not fetch or verify LinkedIn data.</p><button class="button button-primary" type="submit">Prepare interview <span>↗</span></button></div>
-      </form>
-    </section>
 
-    <section id="workspace" class="workspace hidden">
-      <div class="workspace-main">
-        <section id="conversation-section" class="panel conversation-panel">
-          <div class="panel-header"><div><span class="step-tag">02 / LIVE SESSION</span><h2>Conversation</h2></div><span id="turn-count" class="count-pill">0 turns</span></div>
-          <div class="suggestion-card"><div class="suggestion-top"><span class="spark">✳</span><span>NEXT QUESTION · <b id="question-area">OWNERSHIP</b></span><span class="suggestion-label">SUGGESTED</span></div><p id="suggested-question">Preparing a focused question…</p><div class="suggestion-bottom"><span id="suggested-reason">Based on the project evidence and interview plan.</span><div class="question-actions"><button id="suggest-next" class="button button-small" type="button">Suggest next</button><button id="jump-notes" class="button button-small" type="button">Add note</button><button id="use-question" class="button button-small button-asked" type="button">Mark as asked <span>→</span></button></div></div></div>
+        <div class="trust-badges-card">
+          <div><i>⚡</i> AI-Powered</div>
+          <div><i>🛡</i> Secure &amp; Reliable</div>
+          <div><i>📊</i> Enterprise Ready</div>
+        </div>
+      </header>
 
-          <div class="transcript-toolbar"><div><span class="step-tag">LIVE TRANSCRIPT</span><span class="speech-state" id="speech-state">Ready</span></div><div class="speaker-control"><label for="speaker">Speaker</label><select id="speaker"><option value="interviewer">Interviewer</option><option value="candidate">Candidate</option></select><button id="mic-button" class="button button-mic" title="Toggle microphone"><span>◉</span> Start mic</button></div></div>
-          <details class="speech-details"><summary>Speech settings &amp; privacy</summary><p class="mic-disclosure">Speech recognition support varies. If this browser cannot recognize speech on-device, enable its online speech service below before sending audio. Typed transcript entry stays available.</p>
-            <label class="online-consent"><input id="online-consent" type="checkbox"> Allow this browser’s online speech service if on-device recognition is unavailable.</label></details>
-          <details class="recording-panel">
-            <summary class="recording-head"><span><b>Optional local recording</b><small id="recording-state">Off · nothing is being recorded</small></span><span class="recording-summary-right"><span id="recording-time" class="count-pill">00:00</span><span class="recording-chevron" aria-hidden="true">⌄</span></span></summary>
-            <label class="recording-consent"><input id="recording-consent" type="checkbox"> Both participants have agreed to record this session.</label>
-            <div class="recording-controls"><button id="camera-preview" class="button button-small" type="button">Enable camera preview</button><button id="record-button" class="button button-small" type="button">Start recording</button><button id="save-recording" class="button button-small" type="button" disabled>Download recording</button></div>
-            <video id="camera-view" class="camera-view hidden" autoplay muted playsinline aria-label="Camera preview"></video>
-            <p class="recording-disclosure">Recording stays in this browser until you download it. It is never uploaded or included in session reports. Refreshing or closing the tab clears an unsaved recording. Browser device support varies.</p>
-          </details>
-          <div id="transcript" class="transcript-list"><div class="transcript-empty"><span>◌</span><b>Your conversation appears here</b><small>Choose the current speaker, then use the mic or type a turn below.</small></div></div>
-          <form id="turn-form" class="turn-entry"><label for="turn-text" class="sr-only">Transcript text</label><textarea id="turn-text" rows="2" placeholder="Type what was said…" required></textarea><button class="button button-primary" type="submit">Add turn <span>↗</span></button></form>
-          <div class="transcript-actions"><button id="export-session" class="text-button">Export session notes <span>↓</span></button></div>
-        </section>
+      <div class="landing-hero">
+        <h2>Better Interviews.<span>Stronger Evidence.</span></h2>
+        <p>An evidence-first platform to investigate candidate claims, analyze technical repositories, and conduct intelligent interviews with confidence.</p>
+        <div class="hero-actions">
+          <button id="cta-get-started" class="btn btn-primary" type="button">Get Started →</button>
+          <button id="cta-explore" class="btn btn-secondary" type="button">Explore Platform</button>
+        </div>
       </div>
 
-      <aside class="workspace-side">
-        <section class="panel candidate-card"><div class="candidate-avatar" id="avatar">C</div><div><span class="step-tag">CANDIDATE · <span id="session-mode">HUMAN LED</span> · <b id="session-focus">PROJECT</b></span><h2 id="candidate-name">Candidate</h2><p id="candidate-summary">Evidence brief is ready for review</p></div></section>
-        <section class="panel github-panel"><div class="panel-header"><div><span class="step-tag">PUBLIC SOURCE · GITHUB API</span><h2>Repository context</h2></div><a id="github-source" class="source-link hidden" href="#" target="_blank" rel="noopener noreferrer">Source ↗</a></div><div id="github-facts" class="github-facts"><p>GitHub facts appear here when a public repository URL is supplied.</p></div><p class="github-caveat">Stars are popularity context. A matching contributor login does not verify identity or ownership.</p></section>
-        <section id="evidence-section" class="panel evidence-panel"><div class="panel-header"><div><span class="step-tag">03 / VERIFY</span><h2>Evidence intelligence</h2></div><button id="refresh-notes" class="icon-button" title="Refresh notes">↻</button></div><div id="evidence-summary" class="evidence-summary"></div><div id="claims-list" class="claims-list"></div><div class="evidence-footnote"><span>i</span> “Unverified” means the available source did not establish the claim. It does not mean the claim is false.</div></section>
-        <section id="notes-section" class="panel interviewer-notes"><div class="panel-header"><div><span class="step-tag">PRIVATE · INTERVIEWER ONLY</span><h2>Working notes</h2></div><span id="notes-saved" class="speech-state">Saved locally</span></div><textarea id="private-notes" rows="5" maxlength="10000" placeholder="Capture observations or follow-up topics. These notes are saved only in this local server session."></textarea><button id="save-notes" class="button button-small" type="button">Save notes</button></section>
-        <section id="report-section" class="panel quick-report"><div class="panel-header"><div><span class="step-tag">04 / WRAP UP</span><h2>Session report</h2></div></div><p>Keep the questions, answer signals, and cited evidence together for the interviewer’s review.</p><button id="view-report" class="button button-outline">Review report <span>↗</span></button></section>
-      </aside>
-      <section class="session-snapshot" aria-label="Session activity summary">
-        <div class="snapshot-heading"><span class="step-tag">SESSION SNAPSHOT</span><small>Counts from this interview and its supplied evidence</small></div>
-        <div class="snapshot-metrics">
-          <article class="snapshot-metric"><span class="snapshot-icon">↗</span><span><strong id="snapshot-questions">0</strong><small>Questions recorded</small></span></article>
-          <article class="snapshot-metric"><span class="snapshot-icon">◌</span><span><strong id="snapshot-answers">0</strong><small>Candidate responses</small></span></article>
-          <article class="snapshot-metric"><span class="snapshot-icon">⌕</span><span><strong id="snapshot-claims">0</strong><small>Claims reviewed</small></span></article>
+      <footer class="landing-footer">
+        <div class="footer-pillars">
+          <div class="footer-pillar"><b>◎</b> Investigate Claims</div>
+          <div class="footer-pillar"><b>◈</b> Gain Insights</div>
+          <div class="footer-pillar"><b>✓</b> Make Confident Decisions</div>
+        </div>
+        <div class="footer-tagline">Intelligent Hiring for a Smarter Tomorrow</div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ================= 2. OPERATIONAL APPLICATION SHELL ================= -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="app-topbar">
+      <div class="topbar-left">
+        <button id="btn-back-3d" class="topbar-brand" type="button" title="Return to 3D Ecosystem">
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <polygon points="32,4 57,18 57,46 32,60 7,46 7,18" fill="#073D43" stroke="#00C99A" stroke-width="3"/>
+            <path d="M23 44V20h12c5.5 0 9 3.2 9 8.2S40.5 36 35 36h-6v8h-6Z" fill="#00C99A"/>
+          </svg>
+          <span>PROBE <em>AI</em></span>
+        </button>
+        <button id="nav-3d-city" class="btn btn-ghost btn-sm" type="button">3D City View</button>
+      </div>
+      <div class="topbar-right">
+        <span class="pill"><span id="status-dot" class="status-dot"></span><span id="session-status">NO ACTIVE SESSION</span></span>
+        <span id="session-clock" class="pill dark hidden">30:00</span>
+        <button id="pause-session" class="btn btn-ghost btn-sm hidden" type="button">Pause</button>
+        <button id="save-session-btn" class="btn btn-secondary btn-sm hidden" type="button">Save to DB</button>
+        <button id="end-session" class="btn btn-dark btn-sm hidden" type="button">End Session</button>
+      </div>
+    </header>
+
+    <aside class="app-sidebar" aria-label="Platform Navigation">
+      <p class="nav-group-label">Ecosystem</p>
+      <button class="nav-item" data-view="overview" type="button"><span>Overview</span><span class="nav-badge">01</span></button>
+      <button class="nav-item" data-view="candidates" type="button"><span>Candidates &amp; Profiles</span><span class="nav-badge">02</span></button>
+      <button class="nav-item" data-view="evidence" type="button"><span>Evidence &amp; Repo</span><span class="nav-badge">03</span></button>
+
+      <p class="nav-group-label">Interview</p>
+      <button class="nav-item" data-view="setup" type="button"><span>Interview Preparation</span><span class="nav-badge">04</span></button>
+      <button class="nav-item" data-view="workspace" type="button" id="nav-workspace-btn" disabled><span>Live Interview Room</span><span class="nav-badge">05</span></button>
+
+      <p class="nav-group-label">Intelligence DB</p>
+      <button class="nav-item" data-view="history" type="button"><span>Interview History</span><span class="nav-badge">06</span></button>
+      <button class="nav-item" data-view="report" type="button"><span>Evaluation Reports</span><span class="nav-badge">07</span></button>
+      <button class="nav-item" data-view="compare" type="button"><span>Candidate Comparison</span><span class="nav-badge">08</span></button>
+      <button class="nav-item" data-view="settings" type="button"><span>Settings &amp; Heuristics</span><span class="nav-badge">09</span></button>
+    </aside>
+
+    <main class="app-main">
+      <!-- VIEW: OVERVIEW -->
+      <section id="view-overview" class="app-view hidden">
+        <div class="view-header">
+          <div><p class="view-eyebrow">01 / ECOSYSTEM OVERVIEW</p><h2 class="view-title">Probe AI Command Center</h2><p class="view-sub">Five interconnected intelligence systems backed by deterministic Git &amp; citation verification.</p></div>
+          <button class="btn btn-primary" data-goto="setup" type="button">Prepare New Interview →</button>
+        </div>
+        <div class="grid-3" style="margin-bottom:20px;">
+          <div class="card"><span class="stat-label">Active Session</span><div id="ov-active" class="stat-value">Idle</div></div>
+          <div class="card"><span class="stat-label">Saved Interviews in DB</span><div id="ov-saved-count" class="stat-value">0</div></div>
+          <div class="card"><span class="stat-label">Evidence Rule</span><div class="stat-value" style="font-size:18px;">Unverified ≠ False</div></div>
+        </div>
+        <div class="grid-5">
+          <div class="card"><h3>Candidate Intelligence</h3><p class="view-sub">Extract projects, skills, and claims from resumes.</p><br><button class="btn btn-secondary btn-sm" data-goto="candidates" type="button">Open →</button></div>
+          <div class="card"><h3>Evidence Verification</h3><p class="view-sub">Inspect repository facts, git blame, and citations.</p><br><button class="btn btn-secondary btn-sm" data-goto="evidence" type="button">Open →</button></div>
+          <div class="card"><h3>AI Interview Agent</h3><p class="view-sub">3-panel live cockpit with question plans &amp; transcript.</p><br><button class="btn btn-secondary btn-sm" data-goto="setup" type="button">Prepare →</button></div>
+          <div class="card"><h3>Evaluation Engine</h3><p class="view-sub">Review verdicts, skill levels, and heuristics.</p><br><button class="btn btn-secondary btn-sm" data-goto="report" type="button">Open →</button></div>
+          <div class="card"><h3>Candidate Database</h3><p class="view-sub">Compare candidates using deterministic ranking.</p><br><button class="btn btn-secondary btn-sm" data-goto="compare" type="button">Open →</button></div>
         </div>
       </section>
-    </section>
-    <dialog id="report-dialog" class="report-dialog"><div class="dialog-head"><div><span class="step-tag">INTERVIEW SUMMARY</span><h2>Session report</h2></div><button id="close-report" class="icon-button" aria-label="Close report">×</button></div><div id="report-content" class="report-content"></div><details class="report-raw"><summary>View raw report data</summary><pre id="report-json"></pre></details><button id="download-report" class="button button-primary">Download JSON <span>↓</span></button></dialog>
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  </main>
-  <div class="probe-agent" id="probe-agent">
-    <button id="agent-toggle" class="agent-toggle" type="button" aria-controls="agent-panel" aria-expanded="false" aria-label="Open Probe AI guide">
-      <span class="agent-toggle-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="8" y="10" width="32" height="29" rx="11" fill="currentColor"/><path d="M24 5v6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="5" r="3" fill="currentColor"/><circle cx="18" cy="23" r="2.7" fill="#fff"/><circle cx="30" cy="23" r="2.7" fill="#fff"/><path d="M18 31c3 3 9 3 12 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></span>
-      <span>Guide</span><span class="agent-toggle-chevron" aria-hidden="true">‹</span>
-    </button>
-    <aside id="agent-panel" class="agent-panel" aria-label="Probe AI companion" aria-hidden="true">
-      <div class="agent-panel-head">
-        <div class="agent-heading"><span class="agent-mini-mark" aria-hidden="true">P</span><span><strong>Probe Guide</strong><small>Your interview companion</small></span></div>
-        <button id="agent-close" class="agent-close" type="button" aria-label="Close guide">×</button>
-      </div>
-      <p id="agent-tip" class="agent-tip">Start with a candidate label, role, and project evidence. Your workspace stays local.</p>
-      <nav id="agent-nav" class="agent-nav" aria-label="Interview sections">
-        <span id="guide-character" class="guide-character" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="7" y="10" width="34" height="30" rx="12" fill="currentColor"/><path d="M24 5v5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="5" r="3" fill="currentColor"/><circle cx="18" cy="23" r="3" fill="#fff"/><circle cx="30" cy="23" r="3" fill="#fff"/><path d="M18 31c3.5 3.5 8.5 3.5 12 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></span>
-        <button class="guide-nav-button" type="button" data-guide="setup" data-section="setup"><span class="guide-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8l3 3v13H5V4h3Zm0 0v4h8V4M8 12h8M8 16h6"/></svg></span><span><strong>Setup</strong><small>Prepare candidate evidence</small></span><span class="guide-nav-arrow" aria-hidden="true">→</span></button>
-        <button class="guide-nav-button" type="button" data-guide="conversation" data-section="conversation-section"><span class="guide-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 9 9 0 0 1-4-.9L4 20l1.2-3.5A7 7 0 0 1 4 12c0-4.2 3.6-7.5 8-7.5s8 2.8 8 7Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg></span><span><strong>Conversation</strong><small>Follow the interview</small></span><span class="guide-nav-arrow" aria-hidden="true">→</span></button>
-        <button class="guide-nav-button" type="button" data-guide="evidence" data-section="evidence-section"><span class="guide-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.5 4.5M8 11h5.5M10.75 8v6"/></svg></span><span><strong>Evidence</strong><small>Inspect the sources</small></span><span class="guide-nav-arrow" aria-hidden="true">→</span></button>
-        <button class="guide-nav-button" type="button" data-guide="notes" data-section="notes-section"><span class="guide-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4"/></svg></span><span><strong>Notes</strong><small>Keep private observations</small></span><span class="guide-nav-arrow" aria-hidden="true">→</span></button>
-        <button class="guide-nav-button" type="button" data-guide="report" data-section="report-section"><span class="guide-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19V5M5 19h15M9 16v-4M13 16V8M17 16v-7"/></svg></span><span><strong>Report</strong><small>Review findings and export</small></span><span class="guide-nav-arrow" aria-hidden="true">→</span></button>
-      </nav>
-      <div class="agent-panel-foot"><span class="agent-pulse"></span> Sources stay close to every conclusion</div>
-    </aside>
+
+      <!-- VIEW: CANDIDATES & PROFILES -->
+      <section id="view-candidates" class="app-view hidden">
+        <div class="view-header">
+          <div><p class="view-eyebrow">02 / CANDIDATE INTELLIGENCE</p><h2 class="view-title">Candidates &amp; Profiles</h2><p class="view-sub">Select a saved candidate profile or prepare a new candidate.</p></div>
+          <button class="btn btn-primary" data-goto="setup" type="button">+ New Candidate</button>
+        </div>
+        <div class="grid-2">
+          <div class="card"><h3>Saved Candidate Profiles</h3><div id="candidates-list"></div></div>
+          <div class="card"><h3>Selected Profile Details</h3><div id="candidate-profile-detail"><p class="view-sub">Select a candidate from the list to inspect extracted claims and verdict.</p></div></div>
+        </div>
+      </section>
+
+      <!-- VIEW: EVIDENCE & REPO ANALYSIS -->
+      <section id="view-evidence" class="app-view hidden">
+        <div class="view-header">
+          <div><p class="view-eyebrow">03 / EVIDENCE VERIFICATION</p><h2 class="view-title">Evidence &amp; Repository Analysis</h2><p class="view-sub">Every claim, repository fact, and GitHub context signal with exact source citations.</p></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><h3>Claim Verification</h3><div id="ev-claims-list"><p class="view-sub">Start or load an interview to inspect claim matches.</p></div></div>
+          <div class="card"><h3>Repository Facts &amp; GitHub Context</h3><div id="ev-repo-facts"><p class="view-sub">Repository forensics and GitHub API context appear here.</p></div></div>
+        </div>
+      </section>
+
+      <!-- VIEW: INTERVIEW PREPARATION -->
+      <section id="view-setup" class="app-view hidden">
+        <div class="view-header">
+          <div><p class="view-eyebrow">04 / INTERVIEW PREPARATION</p><h2 class="view-title">Prepare Candidate Evidence</h2><p class="view-sub">Connect a local Git checkout, resume, and role description. Code is inspected read-only and never executed.</p></div>
+        </div>
+        <form id="setup-form" class="card">
+          <div class="form-grid">
+            <label class="field">Candidate Identifier<input id="candidate-id" maxlength="100" placeholder="Candidate 01"></label>
+            <label class="field">Interview Mode<select id="interview-mode"><option value="copilot">Human-led (Copilot)</option><option value="ai_only">AI-guided (Automated)</option></select></label>
+            <label class="field">Interview Focus<select id="interview-focus"><option value="project">Project-based technical</option><option value="software_engineering">Software engineering</option><option value="backend">Backend engineering</option><option value="frontend">Frontend engineering</option><option value="system_design">System design</option><option value="data_structures">Data structures &amp; algorithms</option><option value="database">Database engineering</option><option value="machine_learning">Machine learning</option><option value="custom">Custom role focus</option></select></label>
+            <label class="field">Planned Duration<select id="interview-duration"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></label>
+            <label class="field field-wide">Resume Text (or upload .txt/.md: <input id="resume-file" type="file" accept=".txt,.md" style="width:auto;display:inline;padding:4px;">)<textarea id="resume" rows="6" placeholder="Paste resume text, project bullets, and links..." required></textarea></label>
+            <label class="field field-wide">Job Description<textarea id="job" rows="5" placeholder="Paste role requirements (Must have / Nice to have)..." required></textarea></label>
+            <label class="field">Repository Name<input id="repo-name" placeholder="my-project" required></label>
+            <label class="field">Local Repository Folder<input id="repo-path" placeholder="C:\Projects\my-project" required></label>
+            <label class="field field-wide">Build / Test Output (optional)<textarea id="build-output" rows="4" placeholder="Paste compiler errors or test logs..."></textarea></label>
+            <label class="field">Public GitHub URL (optional)<input id="repo-url" type="url" placeholder="https://github.com/user/repo"></label>
+            <label class="field">Candidate GitHub Login (optional)<input id="github-login" placeholder="username"></label>
+          </div>
+          <div style="margin-top:18px;display:flex;justify-content:flex-end;gap:12px;">
+            <button class="btn btn-primary" type="submit">Prepare Interview &amp; Enter Live Room →</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- VIEW: 3-PANEL LIVE INTERVIEW WORKSPACE -->
+      <section id="view-workspace" class="app-view hidden">
+        <div class="view-header">
+          <div><p class="view-eyebrow">05 / LIVE INTERVIEW WORKSPACE</p><h2 class="view-title" id="ws-candidate-title">Live Session</h2><p class="view-sub" id="ws-brief-summary">Evidence brief loaded.</p></div>
+          <div style="display:flex;gap:10px;">
+            <button id="ws-save-db" class="btn btn-secondary btn-sm" type="button">Save to DB</button>
+            <button id="ws-view-report" class="btn btn-primary btn-sm" type="button">Generate Report →</button>
+          </div>
+        </div>
+
+        <div class="cockpit-3col">
+          <!-- LEFT: Candidate Info & Navigation -->
+          <aside class="card">
+            <span class="pill dark" id="ws-mode-pill">COPILOT</span>
+            <h3 id="ws-cand-name" style="margin:10px 0 4px;">Candidate</h3>
+            <p class="view-sub" id="ws-focus-label">Project Interview</p>
+            <hr style="border:none;border-top:1px solid var(--border-light);margin:14px 0;">
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div><small class="stat-label">Questions Asked</small><strong id="snap-q" style="display:block;font-size:20px;">0</strong></div>
+              <div><small class="stat-label">Candidate Answers</small><strong id="snap-a" style="display:block;font-size:20px;">0</strong></div>
+              <div><small class="stat-label">Claims Reviewed</small><strong id="snap-c" style="display:block;font-size:20px;">0</strong></div>
+            </div>
+            <hr style="border:none;border-top:1px solid var(--border-light);margin:14px 0;">
+            <div id="ws-github-box" class="view-sub">No GitHub context loaded.</div>
+          </aside>
+
+          <!-- CENTER: Live Conversation, Transcript & Controls -->
+          <div class="card">
+            <div class="suggestion-banner">
+              <span class="pill" style="background:rgba(0,201,154,0.22);color:#9cf5de;" id="question-area">OWNERSHIP</span>
+              <h3 id="suggested-question">Preparing question...</h3>
+              <p id="suggested-reason">Based on project evidence.</p>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                <button id="suggest-next" class="btn btn-secondary btn-sm" type="button">Suggest Next</button>
+                <button id="use-question" class="btn btn-primary btn-sm" type="button">Mark as Asked →</button>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong>Live Transcript</strong>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <select id="speaker" style="padding:5px 8px;border-radius:8px;border:1px solid var(--border-light);">
+                  <option value="interviewer">Interviewer</option>
+                  <option value="candidate">Candidate</option>
+                </select>
+                <button id="mic-button" class="btn btn-ghost btn-sm" type="button">◉ Mic</button>
+                <span id="speech-state" class="view-sub">Ready</span>
+              </div>
+            </div>
+
+            <div id="transcript" class="transcript-box"></div>
+
+            <form id="turn-form" style="display:flex;gap:10px;">
+              <textarea id="turn-text" rows="2" placeholder="Type question or candidate answer..." style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--border-light);" required></textarea>
+              <button class="btn btn-primary" type="submit">Send ↗</button>
+            </form>
+          </div>
+
+          <!-- RIGHT: AI Assistant, Evidence & Notes -->
+          <aside class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>Evidence &amp; Signals</strong>
+              <button id="refresh-notes" class="btn btn-ghost btn-sm" type="button">↻ Refresh</button>
+            </div>
+            <div id="ws-evidence-list" style="max-height:260px;overflow-y:auto;margin-bottom:14px;"></div>
+            <hr style="border:none;border-top:1px solid var(--border-light);margin:12px 0;">
+            <strong>Private Working Notes</strong>
+            <textarea id="private-notes" rows="4" maxlength="10000" placeholder="Notes stay in local session..." style="width:100%;margin:8px 0;padding:8px;border-radius:8px;border:1px solid var(--border-light);"></textarea>
+            <button id="save-notes" class="btn btn-secondary btn-sm" type="button">Save Notes</button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW: INTERVIEW HISTORY -->
+      <section id="view-history" class="app-view hidden">
+        <div class="view-header">
+          <div><p class="view-eyebrow">06 / INTERVIEW HISTORY</p><h2 class="view-title">Saved Sessions</h2><p class="view-sub">Persistent SQLite records from past interviews.</p></div>
+        </div>
+        <div class="card"><div id="history-table-wrap"></div></div>
+      </section>
+
+      <!-- VIEW: REPORTS -->
+      <section id="view-report" class="app-view hidden">
+        <div class="view-header">
+          <div><p class="view-eyebrow">07 / EVALUATION ENGINE</p><h2 class="view-title">Evaluation Report</h2><p class="view-sub">Evidence-backed verdict, skill levels, job fit, and disclosed heuristics.</p></div>
+          <button id="download-report" class="btn btn-primary btn-sm" type="button">Download JSON ↓</button>
+        </div>
+        <div id="report-container" class="card"><p class="view-sub">Run or select an interview to view its report.</p></div>
+      </section>
+
+      <!-- VIEW: CANDIDATE COMPARISON -->
+      <section id="view-compare" class="app-view hidden">
+        <div class="view-header">
+          <div><p class="view-eyebrow">08 / CANDIDATE DATABASE</p><h2 class="view-title">Candidate Comparison &amp; Ranking</h2><p class="view-sub">Deterministic ranking computed by <code>Copilot.rank()</code> over saved reports.</p></div>
+          <button id="run-compare-btn" class="btn btn-primary btn-sm" type="button">Rank All Saved Candidates</button>
+        </div>
+        <div id="compare-results" class="card"><p class="view-sub">Save at least two interviews to compare and rank them.</p></div>
+      </section>
+
+      <!-- VIEW: SETTINGS & HEURISTICS -->
+      <section id="view-settings" class="app-view hidden">
+        <div class="view-header">
+          <div><p class="view-eyebrow">09 / SETTINGS &amp; TRANSPARENCY</p><h2 class="view-title">Settings &amp; Disclosed Heuristics</h2><p class="view-sub">Inspect every threshold in <code>interviewer/heuristics.py</code>.</p></div>
+        </div>
+        <div class="card"><div id="heuristics-table-wrap"></div></div>
+      </section>
+    </main>
   </div>
-  <script src="./app.js?v=8" defer></script>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ================= 3. DANCING PENGUIN AI AGENT ================= -->
+  <div id="penguin-agent" class="penguin-agent">
+    <aside id="penguin-drawer" class="penguin-drawer hidden" aria-label="Probe Penguin AI Copilot">
+      <div class="penguin-drawer-head">
+        <div>
+          <strong>Probe Penguin AI</strong>
+          <small id="pg-status-line">Ready to guide every step</small>
+        </div>
+        <button id="pg-close" class="btn btn-ghost btn-sm" type="button" style="color:#fff;border-color:rgba(255,255,255,0.2);">×</button>
+      </div>
+      <div class="penguin-drawer-body">
+        <div class="penguin-step-box">
+          <h4>Current Step &amp; Guidance</h4>
+          <p id="pg-guidance" style="margin:0;">Click below to extract candidate evidence, generate questions, or record answers.</p>
+        </div>
+
+        <!-- Penguin quick-action menu -->
+        <div class="menu-panel" id="penguin-menu" style="background: rgba(16,47,54,0.94); border: 1px solid rgba(0,201,154,0.45); color:#eafaf6; padding:14px 16px; border-radius:20px; margin-top:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <strong style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#00C99A;">Probe Penguin AI — Quick Actions</strong>
+            <button id="pg-menu-close" class="btn btn-ghost btn-sm" type="button" style="color:#fff;border-color:rgba(255,255,255,0.2);">×</button>
+          </div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;">
+            <li><a href="#view-setup" class="pg-menu-link" data-view="setup" style="display:block;padding:8px 10px;border-radius:8px;background:rgba(0,201,154,0.12);border:1px solid rgba(0,201,154,0.3);color:#fff;text-decoration:none;font-size:13px;">Start Interview → Extract &amp; Setup</a></li>
+            <li><a href="#view-evidence" class="pg-menu-link" data-view="evidence" style="display:block;padding:8px 10px;border-radius:8px;background:rgba(0,201,154,0.12);border:1px solid rgba(0,201,154,0.3);color:#fff;text-decoration:none;font-size:13px;">Inspect Evidence</a></li>
+            <li><a href="#view-workspace" class="pg-menu-link" data-view="workspace" style="display:block;padding:8px 10px;border-radius:8px;background:rgba(0,201,154,0.12);border:1px solid rgba(0,201,154,0.3);color:#fff;text-decoration:none;font-size:13px;">Live Interview Room</a></li>
+            <li><a href="#view-report" class="pg-menu-link" data-view="report" style="display:block;padding:8px 10px;border-radius:8px;background:rgba(0,201,154,0.12);border:1px solid rgba(0,201,154,0.3);color:#fff;text-decoration:none;font-size:13px;">Report &amp; Save to DB</a></li>
+            <li><button id="pg-ask-menu" style="width:100%;text-align:left;padding:8px 10px;border-radius:8px;background:rgba(0,175,168,0.12);border:1px solid rgba(0,175,168,0.3);color:#fff;font-size:13px;cursor:pointer;">Create Question</button></li>
+            <li><button id="pg-next-q-menu" style="width:100%;text-align:left;padding:8px 10px;border-radius:8px;background:rgba(0,175,168,0.12);border:1px solid rgba(0,175,168,0.3);color:#fff;font-size:13px;cursor:pointer;">Next Suggestion</button></li>
+            <li><button id="pg-record-menu" style="width:100%;text-align:left;padding:8px 10px;border-radius:8px;background:rgba(0,201,154,0.12);border:1px solid rgba(0,201,154,0.3);color:#fff;font-size:13px;cursor:pointer;">Record Candidate Answer</button></li>
+            <li><a href="#view-compare" class="pg-menu-link" data-view="compare">Compare Candidates</a></li>
+            <li><a href="#view-settings" class="pg-menu-link" data-view="settings">Settings &amp; Heuristics</a></li>
+          </ul>
+        </div>
+
+        <div id="pg-live-box" class="penguin-step-box hidden">
+          <h4>AI Question Engine</h4>
+          <p id="pg-question-text" style="margin:0 0 8px;font-weight:600;color:#fff;"></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="pg-ask-btn" class="btn btn-primary btn-sm" type="button">Ask Question →</button>
+            <button id="pg-next-q-btn" class="btn btn-secondary btn-sm" type="button">Next Suggestion</button>
+          </div>
+        </div>
+
+        <div id="pg-answer-box" class="penguin-step-box hidden">
+          <h4>Record Candidate Answer</h4>
+          <textarea id="pg-answer-input" class="penguin-input" rows="2" placeholder="Paste or type candidate answer..."></textarea>
+          <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <button id="pg-record-btn" class="btn btn-primary btn-sm" type="button">Analyze &amp; Record</button>
+            <span id="pg-feedback-pill" class="pill dark">Waiting</span>
+          </div>
+          <p id="pg-feedback-text" style="margin:8px 0 0;font-size:12px;color:#b7ded7;"></p>
+        </div>
+
+        <div class="penguin-actions-grid">
+          <button id="pg-goto-setup" class="btn btn-dark btn-sm" type="button">1. Extract &amp; Setup</button>
+          <button id="pg-goto-evidence" class="btn btn-dark btn-sm" type="button">2. Inspect Evidence</button>
+          <button id="pg-goto-workspace" class="btn btn-dark btn-sm" type="button">3. Live Room</button>
+          <button id="pg-goto-report" class="btn btn-dark btn-sm" type="button">4. Report &amp; Save</button>
+        </div>
+      </div>
+    </aside>
+
+    <button id="penguin-toggle" class="penguin-launcher" type="button" aria-expanded="false" aria-controls="penguin-drawer" title="Click Probe Penguin AI for step-by-step help">
+      <span class="penguin-badge">Probe <span>Agent</span></span>
+      <span class="penguin-avatar-wrap">
+        <span class="penguin-shadow" aria-hidden="true"></span>
+        <svg class="penguin-svg" viewBox="0 0 84 88" fill="none" aria-hidden="true">
+          <!-- Left & Right Flippers -->
+          <path class="penguin-wing-left" d="M22 44 C10 48, 8 62, 18 65 C24 64, 26 54, 24 44 Z" fill="#102F36" stroke="#00C99A" stroke-width="1.6"/>
+          <path class="penguin-wing-right" d="M62 44 C74 48, 76 62, 66 65 C60 64, 58 54, 60 44 Z" fill="#102F36" stroke="#00C99A" stroke-width="1.6"/>
+          <!-- Feet -->
+          <ellipse cx="33" cy="79" rx="8" ry="4.5" fill="#00C99A"/>
+          <ellipse cx="51" cy="79" rx="8" ry="4.5" fill="#00C99A"/>
+          <!-- Body -->
+          <ellipse cx="42" cy="52" rx="22" ry="26" fill="#073D43" stroke="#00C99A" stroke-width="2"/>
+          <!-- Belly -->
+          <ellipse cx="42" cy="55" rx="14.5" ry="19" fill="#F5FAFC"/>
+          <!-- Glowing AI Crest on Chest -->
+          <polygon points="42,42 48,46 48,53 42,57 36,53 36,46" fill="#00C99A"/>
+          <circle cx="42" cy="49.5" r="2.2" fill="#FFFFFF"/>
+          <!-- Head -->
+          <circle cx="42" cy="24" r="16.5" fill="#102F36" stroke="#00C99A" stroke-width="2"/>
+          <!-- Face Mask -->
+          <path d="M30 22 C30 15, 54 15, 54 22 C54 31, 48 34, 42 34 C36 34, 30 31, 30 22 Z" fill="#EAF4F7"/>
+          <!-- Glowing Cyan Eyes -->
+          <circle cx="36.5" cy="22.5" r="2.8" fill="#073D43"/>
+          <circle cx="37.2" cy="21.7" r="1.1" fill="#00FFC4"/>
+          <circle cx="47.5" cy="22.5" r="2.8" fill="#073D43"/>
+          <circle cx="48.2" cy="21.7" r="1.1" fill="#00FFC4"/>
+          <!-- Beak -->
+          <polygon points="38,26 46,26 42,31.5" fill="#00AFA8"/>
+          <!-- Antenna -->
+          <line x1="42" y1="7.5" x2="42" y2="2.5" stroke="#00C99A" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="42" cy="2.5" r="2.5" fill="#00FFC4"/>
+        </svg>
+      </span>
+    </button>
+  </div>
+
+  <script type="module" src="./app.js?v=12"></script>
 </body>
 </html>
-

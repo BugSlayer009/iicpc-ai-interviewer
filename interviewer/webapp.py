@@ -9,8 +9,10 @@ from pathlib import Path
 from threading import Timer
 from urllib.parse import urlparse
 
+from . import heuristics as H
 from .copilot import Copilot
 from .github_public import public_repository_facts
+from .storage import WorkspaceStore
 
 WEB_ROOT = Path(__file__).resolve().parent.parent / "web"
 MAX_BODY = 1_000_000
@@ -20,8 +22,9 @@ class InterviewServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
-    def __init__(self, address):
+    def __init__(self, address, db_path=None):
         super().__init__(address, Handler)
+        self.store = WorkspaceStore(db_path=db_path)
         self.copilot = None
         self.session_files = None
         self.pending_question = False
@@ -29,6 +32,7 @@ class InterviewServer(ThreadingHTTPServer):
         self.brief = None
         self.transcript = []
         self.candidate_id = "Candidate"
+        self.repo_name = "repository"
         self.mode = "copilot"
         self.focus = "project"
         self.duration_minutes = 30
@@ -41,6 +45,7 @@ class InterviewServer(ThreadingHTTPServer):
         self.brief = None
         self.transcript = []
         self.candidate_id = "Candidate"
+        self.repo_name = "repository"
         self.mode = "copilot"
         self.focus = "project"
         self.duration_minutes = 30
@@ -83,12 +88,31 @@ class Handler(BaseHTTPRequestHandler):
                                 "github": self.server.github_facts, "pending": self.server.pending_question,
                                 "transcript": self.server.transcript,
                                 "candidate_id": getattr(self.server, "candidate_id", "Candidate"),
+                                "repo_name": getattr(self.server, "repo_name", "repository"),
                                 "mode": getattr(self.server, "mode", "copilot"),
                                 "focus": getattr(self.server, "focus", "project"),
                                 "duration_minutes": getattr(self.server, "duration_minutes", 30),
                                 "session_notes": getattr(self.server, "session_notes", "")})
             return
-        if path not in ("/", "/index.html", "/app.js", "/styles.css"):
+        if path == "/api/history":
+            store = getattr(self.server, "store", None)
+            items = store.list_interviews() if store is not None else []
+            self.send_json(200, {"items": items})
+            return
+        if path == "/api/heuristics":
+            self.send_json(200, {"heuristics": [
+                {"name": "BULK_COMMIT_SHARE", "value": H.BULK_COMMIT_SHARE, "description": "Share of added lines in one commit"},
+                {"name": "BULK_MAX_COMMITS", "value": H.BULK_MAX_COMMITS, "description": "Maximum commits for bulk commit flag"},
+                {"name": "PERIOD_GRACE_MONTHS", "value": H.PERIOD_GRACE_MONTHS, "description": "Months after resume period before flagging late commits"},
+                {"name": "CLAIM_MIN_OVERLAP", "value": H.CLAIM_MIN_OVERLAP, "description": "Distinct meaningful words on one tracked line"},
+                {"name": "ANSWER_MIN_WORDS", "value": H.ANSWER_MIN_WORDS, "description": "Minimum words before scoring an answer"},
+                {"name": "RANK_POINTS_OVERALL", "value": H.RANK_POINTS_OVERALL, "description": "Ranking weight for overall Author verdict"},
+                {"name": "RANK_POINTS_PROJECT", "value": H.RANK_POINTS_PROJECT, "description": "Ranking weight per authored project"},
+                {"name": "RANK_POINTS_SKILL", "value": H.RANK_POINTS_SKILL, "description": "Ranking weight per skill level"},
+                {"name": "RANK_POINTS_JOB_FIT", "value": H.RANK_POINTS_JOB_FIT, "description": "Ranking weight per job-fit level"},
+            ]})
+            return
+        if path not in ("/", "/index.html", "/app.js", "/scene3d.js", "/styles.css"):
             self.send_error(404)
             return
         filename = "index.html" if path == "/" else path.lstrip("/")
@@ -130,8 +154,42 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Private notes must be 10,000 characters or fewer")
             self.server.session_notes = notes
             return {"saved": True}
+        if path == "/api/delete-session":
+            store = getattr(self.server, "store", None)
+            if store is None:
+                raise RuntimeError("Workspace database is unavailable")
+            deleted = store.delete_interview(int(payload.get("id")))
+            return {"deleted": deleted}
+        if path == "/api/compare":
+            store = getattr(self.server, "store", None)
+            items = store.list_interviews() if store is not None else []
+            wanted_ids = set(int(i) for i in payload.get("ids", []) if str(i).isdigit())
+            selected = [it for it in items if not wanted_ids or it["id"] in wanted_ids]
+            if len(selected) < 2:
+                raise ValueError("Select at least two saved interviews to compare")
+            rank_input = [{"candidate": f"{it['candidate_id']} (#{it['id']})", "report": it["report"]} for it in selected]
+            ranked = Copilot().rank("", rank_input)
+            return {"ranking": ranked.get("ranking", []), "items": selected}
         if copilot is None:
             raise RuntimeError("Start an interview before sending turns")
+        if path == "/api/save-session":
+            store = getattr(self.server, "store", None)
+            if store is None:
+                raise RuntimeError("Workspace database is unavailable")
+            report = copilot.report()
+            row_id = store.save_interview(
+                candidate_id=getattr(self.server, "candidate_id", "Candidate"),
+                repo_name=getattr(self.server, "repo_name", "repository"),
+                mode=getattr(self.server, "mode", "copilot"),
+                focus=getattr(self.server, "focus", "project"),
+                duration_minutes=getattr(self.server, "duration_minutes", 30),
+                brief=getattr(self.server, "brief", {}),
+                transcript=getattr(self.server, "transcript", []),
+                report=report,
+                github=getattr(self.server, "github_facts", None),
+                session_notes=getattr(self.server, "session_notes", ""),
+            )
+            return {"id": row_id, "report": report}
         if path == "/api/suggest":
             return copilot.suggest()
         if path == "/api/asked":
@@ -214,6 +272,7 @@ class Handler(BaseHTTPRequestHandler):
         self.server.brief = brief
         self.server.transcript = []
         self.server.candidate_id = candidate_id
+        self.server.repo_name = repo_name
         self.server.mode = mode
         self.server.focus = focus
         self.server.duration_minutes = duration_minutes
