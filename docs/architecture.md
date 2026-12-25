@@ -1,11 +1,12 @@
 # Architecture and data boundaries
 
-This repository contains two interfaces over the same deterministic interview core:
+The application combines a browser command center, local Python web adapter, saved-session store, and deterministic interview core:
 
 1. `interviewer.Copilot` implements the seven-method IICPC harness contract.
-2. `interviewer.webapp` serves a local browser room that calls the core through a small JSON HTTP API.
+2. `interviewer.webapp` serves the browser command center and interview room through a small JSON HTTP API.
+3. `interviewer.storage` stores explicitly saved completed sessions and reports in a local SQLite database. The currently active session remains in process memory.
 
-The local room adds optional public GitHub metadata. That network lookup belongs to the web adapter; the core harness and its Git analysis do not make network requests.
+The local room adds a procedural 3D penguin assistant, an SVG intelligence network whose node status follows actual workspace state, optional public GitHub metadata, and user-selected comparison of saved interviews with the same role description. That network lookup belongs to the web adapter; the core harness and its Git analysis do not make network requests.
 
 ## System map
 
@@ -25,7 +26,8 @@ flowchart LR
     Cite[cite.py · source validation]
     Git[gitio.py · read-only Git subprocesses]
     Temp[Temporary session files]
-    Memory[Session and transcript in memory]
+    Memory[Active session and transcript in memory]
+    DB[SQLite saved sessions and reports]
   end
   GitHub[Optional public GitHub REST API]
   RepoFolder[Interviewer-supplied local Git checkout]
@@ -35,6 +37,7 @@ flowchart LR
   HTTP --> Core
   HTTP --> Temp
   HTTP --> Memory
+  HTTP --> DB
   Core --> Parsers
   Core --> Claims
   Core --> Repo
@@ -116,7 +119,8 @@ The browser speech API only fills the transcript text field. The interviewer mus
 | `buildlog.py` | Read bounded log excerpts and select error-like lines | Does not run a build or reproduce a failure |
 | `cite.py` | Verify quote membership and code/commit references before returning a citation | A valid citation proves source presence, not the truth of a broader claim |
 | `gitio.py` | Run Git with a controlled environment and read-only commands | Does not run scripts from the candidate repository |
-| `webapp.py` | Serve static assets, validate JSON requests, keep one local session, and retrieve optional GitHub metadata | One active session per server process; not designed as a hosted multi-user service |
+| `webapp.py` | Serve static assets, validate JSON requests, manage the active local session, save and retrieve interview records, compare same-role records, and retrieve optional GitHub metadata | One active session per server process; not designed as a hosted multi-user service |
+| `storage.py` | Create and migrate the local SQLite workspace database for saved interviews and reports | Local filesystem data; no authentication or encryption layer |
 | `web/` | Browser setup, conversation, source panels, and report export | Transcript restoration lasts only while the Python process remains running |
 
 ## HTTP API
@@ -138,9 +142,9 @@ The server binds to `127.0.0.1`, trying ports 8765–8770 (six ports starting at
 ## Storage, privacy, and network boundaries
 
 - Resume text, job text, and pasted build output are written under a Python temporary directory for the active session. `stop` and server shutdown clean it up.
-- Copilot state and the transcript are held in process memory. Refreshing the page restores them from `/api/status`; stopping the server loses the active session. The downloaded JSON report is the user's retained copy.
+- Copilot state and the active transcript are held in process memory. Refreshing the page restores them from `/api/status`; stopping the server loses the active session. Explicitly saved completed sessions and reports are written to `.probe_ai/workspace.db` and remain available after restart. The downloaded JSON report is also available as a portable copy.
 - Candidate label, mode, focus, duration, and private notes are held in that same process memory. The countdown runs in the browser and restarts at the configured duration after a refresh; it is a session aid, not an authoritative wall-clock record.
-- AI-guided mode automatically asks from the same deterministic planned question list and accepts typed or reviewed browser-speech answers. It does not use a language model, adaptive semantic assessment, or a separate candidate login.
+- AI-guided mode automatically asks from the same deterministic planned question list and accepts typed or reviewed browser-speech answers. The procedural penguin animates locally and changes state with interface activity. Neither feature uses a language model; the question plan is not adaptive semantic assessment.
 - Audio/video recordings remain in browser memory and can be downloaded by the user. They are not uploaded, persisted, or accessible after refresh unless downloaded.
 - Candidate repository contents stay in the supplied local checkout. The app reads Git metadata and selected tracked text; it never clones a repo or executes candidate code.
 - The optional GitHub API receives the public repository URL as a repository lookup. It does not receive the resume, job description, transcript, or supplied candidate login. No GitHub credentials are used.
@@ -151,5 +155,7 @@ The server binds to `127.0.0.1`, trying ports 8765–8770 (six ports starting at
 
 The core uses the Python standard library plus the local `git` executable. Claim scanning, report ordering, and tie-breaking are explicitly sorted. Public GitHub metadata is the only network lookup in the web room and is timestamped separately from the core evidence. No latency benchmark has been recorded for the target evaluation machine; see [`latency.md`](latency.md).
 
-Run the local tests with `python -m unittest discover -s tests -t .`. They create fictional temporary repositories and check evidence validation, parsing, history facts, question/answer flow, and the web adapter's build-log and transcript handling.
+The overview's candidate/session counts, activity chart, health indicators, network status, and recent records are derived from the saved workspace and active interview state. No demo candidate data or fabricated performance score is inserted. Candidate comparison only accepts saved sessions with the same non-empty role description and labels its output as a comparison aid.
+
+Run the local tests with `python -m unittest discover -s tests -t .`. They create fictional temporary repositories and check evidence validation, parsing, history facts, question/answer flow, saved role persistence, rejection of cross-role comparisons, and the web adapter's build-log and transcript handling.
 
