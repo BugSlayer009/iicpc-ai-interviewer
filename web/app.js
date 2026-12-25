@@ -1,4 +1,4 @@
-import { PLATFORMS, ProbeCity3D } from "./scene3d.js";
+import { PLATFORMS, ProbeCity3D, ProbePenguin3D } from "./scene3d.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -23,6 +23,8 @@ const state = {
   selectedHistoryItem: null,
   recognition: null,
   listening: false,
+  databaseReady: false,
+  currentSuggestion: null,
 };
 
 let city3d = null;
@@ -108,6 +110,7 @@ function showView(viewId) {
     btn.classList.toggle("is-active", btn.dataset.view === viewId);
   });
 
+  document.body.dataset.currentView = viewId;
   if (viewId === "overview") refreshOverview();
   if (viewId === "candidates") loadHistory().then(renderCandidatesView);
   if (viewId === "evidence") renderEvidenceView();
@@ -169,10 +172,12 @@ function startTimer() {
 
 function renderSuggestion(item) {
   if (!item) return;
+  state.currentSuggestion = item;
   $("question-area").textContent = (item.area || "wrap up").replaceAll("_", " ").toUpperCase();
   $("suggested-question").textContent = item.question || "No more planned questions. Review the report or ask a follow-up.";
   $("suggested-reason").textContent = item.reason || "Planned question limit reached.";
   $("use-question").disabled = !item.question || state.pending;
+  if ($("ov-assistant-context")) renderAssistantContext();
 }
 
 function renderTranscript() {
@@ -198,6 +203,7 @@ function renderTranscript() {
   $("snap-q").textContent = qCount;
   $("snap-a").textContent = aCount;
   $("snap-c").textContent = cCount;
+  renderCommandCenter();
 }
 
 function renderWorkspaceSide() {
@@ -242,15 +248,16 @@ async function loadHistory() {
   try {
     const data = await api("history", null, "GET");
     state.history = data.items || [];
+    state.databaseReady = true;
   } catch (_e) {
     state.history = [];
+    state.databaseReady = false;
   }
 }
 
 async function refreshOverview() {
   await loadHistory();
-  $("ov-active").textContent = state.active ? state.candidateId : "Idle";
-  $("ov-saved-count").textContent = String(state.history.length);
+  renderCommandCenter();
 }
 
 function renderCandidatesView() {
@@ -385,10 +392,327 @@ async function renderReportView() {
 }
 
 function renderCompareView() {
+  const selector = $("compare-role");
   const wrap = $("compare-results");
-  if (state.history.length < 2) {
-    wrap.innerHTML = '<p class="view-sub">Save at least two interviews to compare and rank them.</p>';
+  if (!selector || !wrap) return;
+  const groups = new Map();
+  for (const item of state.history) {
+    const raw = String(item.job_description || "").trim();
+    const key = raw.replace(/\s+/g, " ").toLocaleLowerCase();
+    if (!key) continue;
+    if (!groups.has(key)) groups.set(key, { job: raw, items: [] });
+    groups.get(key).items.push(item);
   }
+  for (const group of groups.values()) {
+    const latestByCandidate = new Map();
+    group.items.forEach((item) => {
+      const key = String(item.candidate_id || "Candidate").trim().toLocaleLowerCase();
+      if (!latestByCandidate.has(key)) latestByCandidate.set(key, item);
+    });
+    group.items = [...latestByCandidate.values()];
+  }
+  const eligible = [...groups.values()].filter((group) => group.items.length >= 2);
+  selector.replaceChildren();
+  if (!eligible.length) {
+    selector.disabled = true;
+    const option = document.createElement("option");
+    option.textContent = "No matching job descriptions yet";
+    selector.append(option);
+    wrap.textContent = "Save at least two interviews that use the same job description to compare candidates fairly.";
+    return;
+  }
+  selector.disabled = false;
+  eligible.forEach((group, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    const roles = [...new Set(group.items.map((item) => item.focus || "general"))];
+    option.textContent = roles.join(", ") + " · " + group.items.length + " saved interviews";
+    selector.append(option);
+  });
+  selector._groups = eligible;
+  renderCompareSelection();
+}
+function renderCompareSelection() {
+  const selector = $("compare-role");
+  const list = $("compare-candidates");
+  if (!selector || !list || !selector._groups) return;
+  const group = selector._groups[Number(selector.value)] || selector._groups[0];
+  list.replaceChildren();
+  for (const item of group.items) {
+    const label = document.createElement("label");
+    label.className = "compare-choice";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = String(item.id);
+    input.checked = true;
+    const detail = document.createElement("span");
+    const name = document.createElement("strong");
+    name.textContent = item.candidate_id || "Candidate";
+    const meta = document.createElement("small");
+    meta.textContent = (item.repo_name || "Repository") + " · " + (item.created_at || "") + " · " + (item.verdict || "Inconclusive");
+    detail.append(name, meta);
+    label.append(input, detail);
+    list.append(label);
+  }
+  wrapClear($("compare-results"), "Select two or more interviews, then compare the evidence-backed reports.");
+}
+function wrapClear(element, content) {
+  element.replaceChildren();
+  element.textContent = content;
+}
+function setHealthState(id, label, kind = "ready") {
+  const el = $(id);
+  if (!el) return;
+  el.textContent = label;
+  el.classList.toggle("is-warning", kind === "warning");
+  el.classList.toggle("is-muted", kind === "muted");
+}
+function setNetworkNode(id, label, kind) {
+  const node = document.querySelector('[data-network-node="' + id + '"]');
+  if (!node) return;
+  node.classList.remove("is-ready", "is-active", "is-done");
+  if (kind) node.classList.add("is-" + kind);
+  const status = node.querySelector("em");
+  if (status) status.textContent = label;
+}
+function renderCommandCenter() {
+  const items = state.history || [];
+  const uniqueCandidates = new Set(items.map((item) => String(item.candidate_id || "Candidate").trim().toLocaleLowerCase()));
+  const reports = items.filter((item) => item.report && typeof item.report === "object").length;
+  $("ov-candidate-count").textContent = String(uniqueCandidates.size);
+  $("ov-session-count").textContent = String(items.length);
+  $("ov-active-count").textContent = state.active ? "1" : "0";
+  $("ov-report-count").textContent = String(reports);
+  setHealthState("sys-backend", state.databaseReady ? "Online" : "Unavailable", state.databaseReady ? "ready" : "warning");
+  setHealthState("sys-database", state.databaseReady ? "Connected" : "Unavailable", state.databaseReady ? "ready" : "warning");
+  setHealthState("sys-engine", "Deterministic", "ready");
+  const hasBrief = !!(state.brief || state.selectedHistoryItem?.brief);
+  setHealthState("sys-repository", hasBrief ? "Reviewed" : "Ready when supplied", hasBrief ? "ready" : "muted");
+  const speechSupported = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  setHealthState("sys-speech", speechSupported ? "Browser ready" : "Unavailable", speechSupported ? "ready" : "muted");
+  const recordingSupported = !!window.MediaRecorder;
+  setHealthState("sys-recording", recordingSupported ? "Browser ready" : "Unavailable", recordingSupported ? "ready" : "muted");
+  $("ov-health-summary").textContent = state.databaseReady ? "Operational" : "Check service";
+  const action = $("ov-next-action");
+  const actionButton = $("ov-action-button");
+  if (state.active && state.pending) {
+    action.textContent = "A question is recorded. Capture the candidate response in the live transcript.";
+    actionButton.textContent = "Open live interview →";
+    actionButton.onclick = () => showView("workspace");
+  } else if (state.active) {
+    action.textContent = "Interview is active. Review the next planned question and available project evidence.";
+    actionButton.textContent = "Continue interview →";
+    actionButton.onclick = () => showView("workspace");
+  } else if (items.length) {
+    action.textContent = "Review a saved candidate or prepare another interview.";
+    actionButton.textContent = "Open candidate records →";
+    actionButton.onclick = () => showView("candidates");
+  } else {
+    action.textContent = "Prepare a candidate to start an evidence review.";
+    actionButton.textContent = "Prepare interview →";
+    actionButton.onclick = () => showView("setup");
+  }
+
+  const hasCandidate = !!state.active || !!state.brief || !!state.selectedHistoryItem;
+  setNetworkNode("resume", hasCandidate ? "Context available" : "Waiting for input", hasCandidate ? "ready" : "");
+  const hasRepo = !!(state.brief?.projects || state.selectedHistoryItem?.brief?.projects)?.some((project) => project.repo);
+  setNetworkNode("project", hasRepo ? "Repository inspected" : "Local clone required", hasRepo ? "ready" : "");
+  const hasClaims = !!(state.brief?.projects || state.selectedHistoryItem?.brief?.projects)?.some((project) => project.claims?.length);
+  setNetworkNode("skills", hasClaims ? "Requirements mapped" : "Waiting for resume", hasClaims ? "ready" : "");
+  setNetworkNode("git", hasRepo ? "History checked" : "Available after setup", hasRepo ? "ready" : "");
+  setNetworkNode("questions", state.active ? "Question plan ready" : "Available after setup", state.active ? (state.pending ? "active" : "ready") : "");
+  setNetworkNode("interview", state.active ? (state.pending ? "Awaiting response" : "Session in progress") : "No active session", state.active ? "active" : "");
+  setNetworkNode("analysis", reports ? "Saved assessments" : (state.active ? "Provisional only" : "No saved assessment"), reports ? "done" : (state.active ? "active" : ""));
+  setNetworkNode("report", reports ? reports + " report(s) saved" : (state.active ? "Ready to review" : "No saved reports"), reports ? "done" : (state.active ? "ready" : ""));
+  const network = $("intelligence-network");
+  network.classList.toggle("has-active", state.active);
+  const live = $("network-live-pill");
+  live.classList.toggle("is-active", state.active);
+  live.querySelector("span").textContent = state.active ? "Interview in progress" : (items.length ? "Saved workspace data" : "Awaiting candidate");
+
+  renderAssistantContext();
+  renderActivityChart(items);
+  renderRecentCandidates(items);
+}
+function renderAssistantContext() {
+  const brief = state.brief || state.selectedHistoryItem?.brief || null;
+  const unresolved = (brief?.projects || []).flatMap((project) => project.claims || []).filter((claim) => claim.status !== "verified");
+  let status = "Idle", message = "Prepare a candidate to build an evidence brief and a focused interview plan.", focus = "No candidate selected", mood = "idle";
+  if (state.listening) {
+    status = "Listening";
+    message = "Browser speech recognition is active. Review the recognized text before you submit the transcript.";
+    mood = "listening";
+  } else if (state.active && state.pending) {
+    status = "Awaiting response";
+    message = "The interviewer question is recorded. Add the candidate response to continue the evidence-linked transcript.";
+    mood = "interview";
+  } else if (state.active) {
+    status = "Interview ready";
+    const question = state.currentSuggestion?.question || $("suggested-question")?.textContent || "";
+    message = question ? "Next planned question: " + question : "The interview is active. Review the evidence panel before asking a follow-up.";
+    mood = "interview";
+  } else if (brief) {
+    status = "Evidence ready";
+    focus = (state.candidateId || state.selectedHistoryItem?.candidate_id || "Candidate") + " · " + (state.focus || state.selectedHistoryItem?.focus || "project").replaceAll("_", " ");
+    message = unresolved.length ? unresolved.length + " claim(s) are not established by the available source. Review them and ask a focused follow-up." : "Evidence brief loaded. Review the cited project facts before interpreting the candidate's claims.";
+    mood = unresolved.length ? "thinking" : "success";
+  } else if (state.history.length) {
+    status = "History available";
+    message = state.history.length + " saved interview(s) are available. Search or open a candidate record to review source-linked findings.";
+    focus = "Saved candidate records";
+  }
+  $("ov-assistant-state").textContent = status;
+  $("ov-assistant-state").classList.toggle("is-ready", status !== "Idle");
+  $("ov-assistant-state").classList.toggle("is-thinking", mood === "thinking");
+  $("ov-assistant-context").textContent = message;
+  $("ov-assistant-focus").textContent = focus;
+  setAssistantMood(mood);
+}
+function renderActivityChart(items) {
+  const target = $("ov-week-chart");
+  if (!target) return;
+  target.replaceChildren();
+  const days = [];
+  const today = new Date();
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+    const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+    const count = items.filter((item) => {
+      const stamp = new Date(item.created_at);
+      return !Number.isNaN(stamp.valueOf()) && stamp >= date && stamp < next;
+    }).length;
+    days.push({ date, count });
+  }
+  const max = Math.max(1, ...days.map((day) => day.count));
+  days.forEach((day) => {
+    const group = document.createElement("div");
+    group.className = "activity-bar-group";
+    const value = document.createElement("strong");
+    value.textContent = String(day.count);
+    const bar = document.createElement("span");
+    bar.className = "activity-bar";
+    bar.style.height = Math.max(2, day.count ? (day.count / max) * 62 : 2) + "px";
+    bar.title = day.count + " saved interview(s)";
+    const label = document.createElement("small");
+    label.textContent = day.date.toLocaleDateString(undefined, { weekday: "short" });
+    group.append(value, bar, label);
+    target.append(group);
+  });
+}
+function renderRecentCandidates(items) {
+  const target = $("ov-recent-list");
+  target.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "panel-caption";
+    empty.textContent = "Saved interview history will appear here.";
+    target.append(empty);
+    return;
+  }
+  items.slice(0, 4).forEach((item) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "recent-entry";
+    const main = document.createElement("span");
+    const name = document.createElement("strong");
+    name.textContent = item.candidate_id || "Candidate";
+    const meta = document.createElement("small");
+    meta.textContent = (item.repo_name || "Repository") + " · " + new Date(item.created_at).toLocaleDateString();
+    main.append(name, meta);
+    const verdict = document.createElement("b");
+    verdict.textContent = item.verdict || "Inconclusive";
+    button.append(main, verdict);
+    button.addEventListener("click", () => {
+      state.selectedHistoryItem = item;
+      state.lastReport = item.report || null;
+      state.brief = item.brief || null;
+      state.candidateId = item.candidate_id || "Candidate";
+      state.focus = item.focus || "project";
+      showView("candidates");
+    });
+    target.append(button);
+  });
+}
+function renderGlobalSearch() {
+  const input = $("global-search");
+  const results = $("global-search-results");
+  if (!input || !results) return;
+  const query = input.value.trim().toLocaleLowerCase();
+  results.replaceChildren();
+  if (!query) {
+    results.classList.add("hidden");
+    return;
+  }
+  const matches = state.history.filter((item) => [item.candidate_id, item.repo_name, item.focus, item.job_description].some((value) => String(value || "").toLocaleLowerCase().includes(query))).slice(0, 8);
+  results.classList.remove("hidden");
+  if (!matches.length) {
+    const empty = document.createElement("div");
+    empty.className = "global-search-result";
+    empty.textContent = "No saved interviews match this search.";
+    results.append(empty);
+    return;
+  }
+  matches.forEach((item) => {
+    const result = document.createElement("button");
+    result.type = "button";
+    result.className = "global-search-result";
+    result.setAttribute("role", "option");
+    const name = document.createElement("strong");
+    name.textContent = item.candidate_id || "Candidate";
+    const meta = document.createElement("small");
+    meta.textContent = (item.repo_name || "Repository") + " · " + (item.focus || "Interview");
+    result.append(name, meta);
+    result.addEventListener("click", () => {
+      state.selectedHistoryItem = item;
+      state.lastReport = item.report || null;
+      state.brief = item.brief || null;
+      state.candidateId = item.candidate_id || "Candidate";
+      state.focus = item.focus || "project";
+      $("global-search-results").classList.add("hidden");
+      showView("report");
+    });
+    results.append(result);
+  });
+}
+function bindCommandCenterEvents() {
+  document.querySelectorAll("[data-network-view]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const view = button.dataset.networkView;
+      if (view === "workspace" && !state.active) {
+        toast("Prepare a candidate first to enter the live interview.");
+        showView("setup");
+        return;
+      }
+      showView(view);
+    });
+  });
+  $("global-search").addEventListener("input", renderGlobalSearch);
+  $("global-search").addEventListener("focus", renderGlobalSearch);
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".global-search-wrap")) $("global-search-results").classList.add("hidden");
+  });
+  $("ov-assistant-start").addEventListener("click", () => showView("setup"));
+  $("ov-assistant-evidence").addEventListener("click", () => showView("evidence"));
+  $("ov-assistant-question").addEventListener("click", async () => {
+    if (!state.active) {
+      toast("Prepare and start an interview before requesting its next question.");
+      showView("setup");
+      return;
+    }
+    setAssistantMood("thinking");
+    try {
+      const item = await api("suggest");
+      renderSuggestion(item);
+      $("ov-assistant-context").textContent = item.question ? item.question : "The question plan is complete. Review the report or follow up on unresolved evidence.";
+      setAssistantMood("success");
+      toast(item.reason || "Question suggestion loaded from the current interview plan.");
+    } catch (error) {
+      setAssistantMood("warning");
+      toast(error.message);
+    } finally {
+      renderAssistantContext();
+    }
+  });
 }
 
 async function loadHeuristics() {
@@ -398,7 +722,33 @@ async function loadHeuristics() {
 }
 
 /* ================= 4. EVENT BINDINGS ================= */
+let penguinScenes = [];
+function setAssistantMood(mood) {
+  const states = new Set(["idle", "listening", "thinking", "speaking", "success", "warning", "interview"]);
+  const next = states.has(mood) ? mood : "idle";
+  document.body.dataset.penguinState = next;
+  penguinScenes.forEach((scene) => scene.setState(next));
+  const fallback = document.querySelector(".penguin-main-fallback");
+  if (fallback) fallback.dataset.state = next;
+}
+async function initPenguins() {
+  const canvases = [...document.querySelectorAll("#penguin-main-canvas, #penguin-launcher-canvas")];
+  for (const canvas of canvases) {
+    const scene = new ProbePenguin3D(canvas);
+    penguinScenes.push(scene);
+    try {
+      const ready = await scene.init();
+      if (ready) canvas.closest(".penguin-agent")?.classList.add("has-penguin-webgl");
+      if (ready && canvas.id === "penguin-main-canvas") $("view-overview").classList.add("has-penguin-webgl");
+    } catch (_error) {
+      canvas.classList.add("hidden");
+    }
+  }
+  setAssistantMood(document.body.dataset.penguinState || "idle");
+}
+
 function bindEvents() {
+  bindCommandCenterEvents();
   $("cta-get-started").addEventListener("click", () => showView("setup"));
   $("cta-explore").addEventListener("click", () => showView("overview"));
   $("btn-back-3d").addEventListener("click", () => showView("landing"));
@@ -524,7 +874,9 @@ function bindEvents() {
     try {
       const res = await api("save-session");
       state.lastReport = res.report;
+      await loadHistory();
       toast(`Saved interview #${res.id} to Workspace DB.`);
+      if (state.view === "overview") renderCommandCenter();
     } catch (err) { toast(err.message); }
   };
   $("save-session-btn").addEventListener("click", saveToDb);
@@ -557,11 +909,36 @@ function bindEvents() {
     a.click();
   });
 
+  $("compare-role").addEventListener("change", renderCompareSelection);
   $("run-compare-btn").addEventListener("click", async () => {
+    const ids = [...$("compare-candidates").querySelectorAll("input:checked")].map((input) => Number(input.value));
+    if (ids.length < 2) return toast("Select at least two interviews with the same job description.");
     try {
-      const res = await api("compare", {});
-      const rows = (res.ranking || []).map((r, i) => `<tr><td>#${i + 1}</td><td><strong>${r.candidate}</strong></td><td>${r.reason}</td></tr>`).join("");
-      $("compare-results").innerHTML = `<table class="table"><thead><tr><th>Rank</th><th>Candidate</th><th>Reason</th></tr></thead><tbody>${rows}</tbody></table>`;
+      const res = await api("compare", { ids });
+      const wrap = $("compare-results");
+      wrap.replaceChildren();
+      const note = document.createElement("p");
+      note.className = "comparison-method-note";
+      note.textContent = "Ordered by the existing deterministic evidence method. Review each cited report and make the final decision yourself.";
+      wrap.append(note);
+      const table = document.createElement("table");
+      table.className = "table";
+      table.innerHTML = "<thead><tr><th>Order</th><th>Candidate</th><th>Evidence summary</th></tr></thead><tbody></tbody>";
+      const body = table.querySelector("tbody");
+      (res.ranking || []).forEach((row, index) => {
+        const tr = document.createElement("tr");
+        const rank = document.createElement("td");
+        rank.textContent = index === 0 ? "Strongest evidence-supported match" : "#" + (index + 1);
+        const candidate = document.createElement("td");
+        const name = document.createElement("strong");
+        name.textContent = row.candidate || "Candidate";
+        candidate.append(name);
+        const reason = document.createElement("td");
+        reason.textContent = row.reason || "Insufficient evidence for a comparative summary.";
+        tr.append(rank, candidate, reason);
+        body.append(tr);
+      });
+      wrap.append(table);
     } catch (err) { toast(err.message); }
   });
 
@@ -575,8 +952,8 @@ function bindEvents() {
     const rec = new SpeechRec();
     rec.continuous = false;
     rec.interimResults = false;
-    rec.onstart = () => { state.listening = true; $("speech-state").textContent = "Listening..."; };
-    rec.onend = () => { state.listening = false; $("speech-state").textContent = "Ready"; };
+    rec.onstart = () => { state.listening = true; $("speech-state").textContent = "Listening..."; setAssistantMood("listening"); renderCommandCenter(); };
+    rec.onend = () => { state.listening = false; $("speech-state").textContent = "Ready"; setAssistantMood(state.active ? "interview" : "idle"); renderCommandCenter(); };
     rec.onresult = (ev) => {
       const txt = ev.results?.[0]?.[0]?.transcript || "";
       if (txt) $("turn-text").value = ($("turn-text").value + " " + txt).trim();
@@ -612,7 +989,13 @@ async function restoreStatus() {
 
 bindEvents();
 init3D();
+initPenguins();
 restoreStatus();
+window.addEventListener("pagehide", () => {
+  clearInterval(state.timer);
+  city3d?.dispose();
+  penguinScenes.forEach((scene) => scene.dispose());
+});
 
 /* ================= 5. PENGUIN AI AGENT INTERACTIONS ================= */
 function bindPenguinEvents() {
@@ -632,6 +1015,7 @@ function bindPenguinEvents() {
     const isOpen = drawer.classList.contains('hidden');
     drawer.classList.toggle('hidden', !isOpen);
     toggle.setAttribute('aria-expanded', !isOpen);
+    if (isOpen) setAssistantMood(state.active ? "interview" : "idle");
   }
 
   toggle.addEventListener('click', toggleDrawer);
@@ -677,12 +1061,15 @@ function bindPenguinEvents() {
   // Create Question button (shows the question engine)
   $('#pg-ask-menu').addEventListener('click', async () => {
     try {
+      setAssistantMood("thinking");
       const resp = await api('suggest');
       $('#pg-question-text').textContent = (resp.question || 'No question generated.').trim();
       liveBox.classList.remove('hidden');
       answerBox.classList.add('hidden');
-      guidance.textContent = 'Question generated. Record candidate answer below.';
+      guidance.textContent = 'Question generated from the active interview plan.';
+      setAssistantMood("success");
     } catch (err) {
+      setAssistantMood("warning");
       toast(err.message);
     }
   });
@@ -729,7 +1116,10 @@ function bindPenguinEvents() {
     const text = answerInput.value.trim();
     if (!text) return toast('Please type or paste a candidate answer.');
     try {
-      const fb = await api('record', { answer: text });
+      if (!state.pending) return toast("Record or mark a question as asked first.");
+      setAssistantMood("thinking");
+      const fb = await api("record", { answer: text });
+      state.pending = false;
       // Update feedback UI
       feedbackPill.textContent = fb.assessment || 'Recorded';
       feedbackText.textContent = fb.details || '';
@@ -739,11 +1129,13 @@ function bindPenguinEvents() {
         text,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
+      renderSuggestion(await api("suggest"));
       renderTranscript();
       renderWorkspaceSide();
-      // Clear the input and optionally move to the report view
-      answerInput.value = '';
-      showView('report');
+      renderCommandCenter();
+      answerInput.value = "";
+      guidance.textContent = fb.details || "Answer recorded. Review the provisional signal and source notes in the workspace.";
+      setAssistantMood("success");
     } catch (err) {
       toast(err.message);
     }
