@@ -29,6 +29,12 @@ const state = {
 
 let city3d = null;
 const hudCards = new Map();
+let cameraStream = null;
+let mediaRecorder = null;
+let recordingChunks = [];
+let recordingBlobUrl = null;
+let recordingClockTimer = null;
+let recordingStartedAt = 0;
 
 function toast(msg) {
   const el = $("toast");
@@ -567,6 +573,37 @@ function renderAssistantContext() {
   $("ov-assistant-context").textContent = message;
   $("ov-assistant-focus").textContent = focus;
   setAssistantMood(mood);
+  updateInterviewAssistant();
+}
+function updateInterviewAssistant() {
+  const status = $("pg-status-line");
+  const guidance = $("pg-guidance");
+  const question = $("pg-question-text");
+  if (status) {
+    status.textContent = state.listening ? "Listening for the current speaker"
+      : state.pending ? "Waiting for the candidate response"
+      : state.active ? "Live interview · question support ready"
+      : "Ready to guide the interview";
+  }
+  if (question) question.textContent = state.currentSuggestion?.question || "Prepare an interview to receive a question.";
+  if (guidance) {
+    if (state.pending) {
+      guidance.textContent = "The interviewer question is logged. Let the candidate answer, then use the transcript box or the mic button. I’ll keep the current question and evidence available.";
+    } else if (state.active && state.currentSuggestion?.question) {
+      guidance.textContent = "Suggested next question: " + state.currentSuggestion.question + " Review the reason in the live room, then choose Mark as Asked when you use it.";
+    } else if (state.active) {
+      guidance.textContent = "The interview is active. Use Suggest Next to get the next question from the local interview plan.";
+    } else {
+      guidance.textContent = "Prepare an interview to receive contextual question suggestions and source-linked evidence.";
+    }
+  }
+}
+function setPenguinDrawerOpen(open) {
+  const drawer = $("penguin-drawer");
+  const toggle = $("penguin-toggle");
+  if (!drawer || !toggle) return;
+  drawer.classList.toggle("hidden", !open);
+  toggle.setAttribute("aria-expanded", String(open));
 }
 function renderActivityChart(items) {
   const target = $("ov-week-chart");
@@ -799,6 +836,8 @@ function bindEvents() {
       renderTranscript();
       renderWorkspaceSide();
       showView("workspace");
+      setPenguinDrawerOpen(true);
+      renderAssistantContext();
       toast("Evidence brief ready. Live interview started.");
     } catch (err) {
       toast(err.message);
@@ -944,23 +983,174 @@ function bindEvents() {
 
   $("mic-button").addEventListener("click", () => {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) return toast("Browser speech recognition unavailable. Type in the transcript box.");
+    if (!SpeechRec) {
+      $("speech-state").textContent = "Unavailable";
+      return toast("This browser does not provide speech recognition. Type the transcript, or use Enable camera & mic below to record locally.");
+    }
     if (state.listening && state.recognition) {
       state.recognition.stop();
       return;
     }
-    const rec = new SpeechRec();
-    rec.continuous = false;
-    rec.interimResults = false;
-    rec.onstart = () => { state.listening = true; $("speech-state").textContent = "Listening..."; setAssistantMood("listening"); renderCommandCenter(); };
-    rec.onend = () => { state.listening = false; $("speech-state").textContent = "Ready"; setAssistantMood(state.active ? "interview" : "idle"); renderCommandCenter(); };
-    rec.onresult = (ev) => {
-      const txt = ev.results?.[0]?.[0]?.transcript || "";
-      if (txt) $("turn-text").value = ($("turn-text").value + " " + txt).trim();
-    };
-    state.recognition = rec;
-    rec.start();
+    try {
+      const rec = new SpeechRec();
+      rec.continuous = false;
+      rec.interimResults = true;
+      rec.lang = navigator.language || "en-US";
+      rec.onstart = () => {
+        state.listening = true;
+        $("speech-state").textContent = "Listening…";
+        $("mic-button").textContent = "Stop mic";
+        $("mic-button").classList.add("is-listening");
+        setAssistantMood("listening");
+        renderCommandCenter();
+      };
+      rec.onresult = (ev) => {
+        const txt = Array.from(ev.results || []).map((result) => result[0]?.transcript || "").join(" ").trim();
+        if (txt) $("turn-text").value = txt;
+      };
+      rec.onerror = (ev) => {
+        state.listening = false;
+        state.recognition = null;
+        const denied = ev.error === "not-allowed" || ev.error === "service-not-allowed";
+        $("speech-state").textContent = denied ? "Mic permission blocked" : "Recognition error";
+        $("mic-button").textContent = "◉ Mic";
+        $("mic-button").classList.remove("is-listening");
+        setAssistantMood("warning");
+        toast(denied ? "Allow microphone access for 127.0.0.1 in your browser, then try Mic again." : "Speech recognition stopped. You can type the answer instead.");
+        renderCommandCenter();
+      };
+      rec.onend = () => {
+        state.listening = false;
+        state.recognition = null;
+        if ($("speech-state").textContent === "Listening…") $("speech-state").textContent = "Ready";
+        $("mic-button").textContent = "◉ Mic";
+        $("mic-button").classList.remove("is-listening");
+        setAssistantMood(state.active ? "interview" : "idle");
+        renderCommandCenter();
+      };
+      state.recognition = rec;
+      $("speech-state").textContent = "Starting mic…";
+      rec.start();
+    } catch (_error) {
+      state.listening = false;
+      $("speech-state").textContent = "Mic unavailable";
+      toast("The microphone could not start. Check browser microphone permissions or type the transcript.");
+    }
   });
+
+  bindRecordingControls();
+}
+
+function updateRecordingControls() {
+  const consent = $("recording-consent");
+  const previewButton = $("camera-preview-button");
+  const startButton = $("recording-start-button");
+  const stopButton = $("recording-stop-button");
+  const cameraStopButton = $("camera-stop-button");
+  const downloadButton = $("recording-download-button");
+  if (!consent || !previewButton) return;
+  const previewOn = !!cameraStream;
+  const isRecording = mediaRecorder?.state === "recording";
+  $("recording-status").classList.toggle("is-recording", isRecording);
+  previewButton.disabled = previewOn || isRecording;
+  startButton.disabled = !previewOn || !consent.checked || isRecording;
+  stopButton.classList.toggle("hidden", !isRecording);
+  cameraStopButton.classList.toggle("hidden", !previewOn);
+  downloadButton.classList.toggle("hidden", !recordingBlobUrl);
+}
+function bindRecordingControls() {
+  const consent = $("recording-consent");
+  if (!consent) return;
+  consent.addEventListener("change", updateRecordingControls);
+  $("camera-preview-button").addEventListener("click", async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      $("recording-help").textContent = "Camera access is unavailable in this browser or page context. Open the local app at 127.0.0.1 and use a supported browser.";
+      return toast("This browser cannot access a camera here.");
+    }
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      const video = $("recording-preview");
+      video.srcObject = cameraStream;
+      video.classList.remove("hidden");
+      $("recording-status").textContent = "Preview on · not recording";
+      $("recording-help").textContent = "Preview is on. Recording begins only after consent is checked and you press Start recording.";
+      updateRecordingControls();
+    } catch (error) {
+      cameraStream = null;
+      const denied = error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError";
+      $("recording-help").textContent = denied
+        ? "Camera or microphone permission was blocked. Allow both for 127.0.0.1 in browser site settings and retry."
+        : "No camera and microphone stream is available. Check device connection and browser permissions.";
+      toast(denied ? "Allow camera and microphone access for 127.0.0.1, then retry." : "Camera preview could not start.");
+      updateRecordingControls();
+    }
+  });
+  $("recording-start-button").addEventListener("click", () => {
+    if (!cameraStream || !consent.checked) return;
+    if (!window.MediaRecorder) return toast("This browser cannot record media. You can still use the transcript and microphone controls.");
+    try {
+      recordingChunks = [];
+      if (recordingBlobUrl) URL.revokeObjectURL(recordingBlobUrl);
+      recordingBlobUrl = null;
+      const preferred = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+      const mimeType = preferred.find((type) => MediaRecorder.isTypeSupported?.(type));
+      mediaRecorder = new MediaRecorder(cameraStream, mimeType ? { mimeType } : undefined);
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data?.size) recordingChunks.push(event.data);
+      };
+      mediaRecorder.onerror = () => {
+        $("recording-status").textContent = "Recording error";
+        $("recording-help").textContent = "Recording stopped unexpectedly. Check browser permissions and device status.";
+        toast("Browser recording stopped unexpectedly.");
+      };
+      mediaRecorder.onstop = () => {
+        const type = mediaRecorder?.mimeType || "video/webm";
+        const blob = new Blob(recordingChunks, { type });
+        recordingBlobUrl = URL.createObjectURL(blob);
+        $("recording-status").textContent = "Saved in browser";
+        $("recording-help").textContent = "Recording is ready to download. It has not been uploaded or saved to the server.";
+        clearInterval(recordingClockTimer);
+        updateRecordingControls();
+      };
+      mediaRecorder.start(1000);
+      recordingStartedAt = Date.now();
+      $("recording-status").textContent = "Recording";
+      $("recording-help").textContent = "Recording is held in this browser. Stop and download it before closing or refreshing the page.";
+      recordingClockTimer = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - recordingStartedAt) / 1000);
+        $("recording-clock").textContent = String(Math.floor(elapsed / 60)).padStart(2, "0") + ":" + String(elapsed % 60).padStart(2, "0");
+      }, 500);
+      setAssistantMood("listening");
+      updateRecordingControls();
+    } catch (_error) {
+      toast("Could not start recording. Check that camera and microphone access are allowed.");
+    }
+  });
+  $("recording-stop-button").addEventListener("click", () => {
+    if (mediaRecorder?.state === "recording") mediaRecorder.stop();
+    setAssistantMood(state.active ? "interview" : "idle");
+    $("recording-status").textContent = "Finishing…";
+    updateRecordingControls();
+  });
+  $("recording-download-button").addEventListener("click", () => {
+    if (!recordingBlobUrl) return toast("No recording is ready to download.");
+    const link = document.createElement("a");
+    link.href = recordingBlobUrl;
+    link.download = (state.candidateId || "probe-ai-interview").replace(/[^\w.-]+/g, "_") + "-interview.webm";
+    link.click();
+  });
+  $("camera-stop-button").addEventListener("click", () => {
+    if (mediaRecorder?.state === "recording") mediaRecorder.stop();
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    cameraStream = null;
+    $("recording-preview").srcObject = null;
+    $("recording-preview").classList.add("hidden");
+    $("recording-status").textContent = "Off";
+    $("recording-help").textContent = "Camera and microphone are off.";
+    setAssistantMood(state.active ? "interview" : "idle");
+    updateRecordingControls();
+  });
+  updateRecordingControls();
 }
 
 async function restoreStatus() {
@@ -983,6 +1173,9 @@ async function restoreStatus() {
       renderSuggestion(s.suggestion);
       renderTranscript();
       renderWorkspaceSide();
+      showView("workspace");
+      setPenguinDrawerOpen(true);
+      renderAssistantContext();
     }
   } catch (_e) {}
 }
@@ -996,6 +1189,9 @@ window.addEventListener("pagehide", () => {
   clearInterval(state.timer);
   city3d?.dispose();
   penguinScenes.forEach((scene) => scene.dispose());
+  clearInterval(recordingClockTimer);
+  cameraStream?.getTracks().forEach((track) => track.stop());
+  if (recordingBlobUrl) URL.revokeObjectURL(recordingBlobUrl);
 });
 
 /* ================= 5. PENGUIN AI AGENT INTERACTIONS ================= */
