@@ -626,3 +626,207 @@ export class ProbeCity3D {
     if (this.renderer) this.renderer.dispose();
   }
 }
+
+
+/** Lightweight procedural 3D penguin assistant. Uses the existing Three.js CDN and falls back to the CSS figure. */
+export class ProbePenguin3D {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.state = "idle";
+    this.time = 0;
+    this.visible = false;
+    this.disposed = false;
+    this.rafId = null;
+  }
+
+  async init() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.WebGLRenderingContext) return false;
+    try {
+      this.THREE = await import(THREE_CDN);
+      if (this.disposed) return false;
+      this.scene = new this.THREE.Scene();
+      this.camera = new this.THREE.PerspectiveCamera(33, 1, 0.1, 30);
+      this.camera.position.set(0, 1.55, 5.9);
+      this.camera.lookAt(0, 1.15, 0);
+      this.renderer = new this.THREE.WebGLRenderer({
+        canvas: this.canvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: "low-power",
+      });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      this.renderer.setClearColor(0x000000, 0);
+      this.renderer.outputColorSpace = this.THREE.SRGBColorSpace;
+      this.scene.add(new this.THREE.HemisphereLight(0xb9efff, 0x071321, 2.0));
+      const key = new this.THREE.DirectionalLight(0xe2f8ff, 3.1);
+      key.position.set(-3, 5, 5);
+      this.scene.add(key);
+      const rim = new this.THREE.PointLight(0x42d6e8, 12, 8);
+      rim.position.set(2, 2.6, -1.3);
+      this.scene.add(rim);
+      const fill = new this.THREE.PointLight(0x57dccb, 5, 5);
+      fill.position.set(-2, 1.6, 2);
+      this.scene.add(fill);
+      this._buildBody();
+      this._watchSize();
+      this._watchVisibility();
+      this._animate();
+      return true;
+    } catch (_error) {
+      this.renderer?.dispose();
+      return false;
+    }
+  }
+
+  _material(color, roughness = 0.34, metalness = 0.08) {
+    return new this.THREE.MeshStandardMaterial({
+      color,
+      roughness,
+      metalness,
+      emissive: color === 0x102f43 ? 0x061b2a : 0x000000,
+      emissiveIntensity: 0.35,
+    });
+  }
+
+  _ellipsoid(parent, material, scale, position) {
+    const mesh = new this.THREE.Mesh(new this.THREE.SphereGeometry(1, 32, 24), material);
+    mesh.scale.set(...scale);
+    mesh.position.set(...position);
+    parent.add(mesh);
+    return mesh;
+  }
+
+  _buildBody() {
+    const T = this.THREE;
+    this.root = new T.Group();
+    this.root.position.y = 0.18;
+    this.scene.add(this.root);
+
+    const dark = this._material(0x102f43, 0.27, 0.12);
+    const white = this._material(0xeaf7f5, 0.42, 0.02);
+    const orange = new T.MeshStandardMaterial({ color: 0xffb861, roughness: 0.36, metalness: 0.03 });
+    const cyan = new T.MeshStandardMaterial({ color: 0x37d9d0, roughness: 0.25, metalness: 0.25, emissive: 0x087c78, emissiveIntensity: 0.7 });
+
+    this.body = this._ellipsoid(this.root, dark, [0.67, 0.94, 0.52], [0, 0.92, 0]);
+    this.belly = this._ellipsoid(this.root, white, [0.48, 0.68, 0.21], [0, 0.88, 0.405]);
+
+    this.headPivot = new T.Group();
+    this.headPivot.position.set(0, 1.75, 0.02);
+    this.root.add(this.headPivot);
+    this._ellipsoid(this.headPivot, dark, [0.53, 0.51, 0.45], [0, 0.05, 0]);
+    this._ellipsoid(this.headPivot, white, [0.39, 0.32, 0.12], [0, -0.01, 0.378]);
+
+    const eyeDark = new T.MeshStandardMaterial({ color: 0x061722, roughness: 0.18, metalness: 0.18, emissive: 0x0a3240, emissiveIntensity: 0.6 });
+    const eyeGlow = new T.MeshBasicMaterial({ color: 0x77fff3 });
+    [-0.17, 0.17].forEach((x) => {
+      this._ellipsoid(this.headPivot, eyeDark, [0.058, 0.071, 0.032], [x, 0.035, 0.49]);
+      this._ellipsoid(this.headPivot, eyeGlow, [0.016, 0.016, 0.012], [x + 0.012, 0.058, 0.517]);
+    });
+
+    this.beak = new T.Mesh(new T.ConeGeometry(0.115, 0.2, 5), orange);
+    this.beak.rotation.x = Math.PI / 2;
+    this.beak.position.set(0, -0.13, 0.5);
+    this.headPivot.add(this.beak);
+
+    this.wings = [];
+    [-1, 1].forEach((side) => {
+      const wing = this._ellipsoid(this.root, dark, [0.2, 0.54, 0.22], [side * 0.61, 0.93, 0.02]);
+      wing.rotation.z = side * -0.16;
+      this.wings.push({ mesh: wing, side });
+    });
+
+    [-0.28, 0.28].forEach((x) => {
+      const foot = this._ellipsoid(this.root, orange, [0.24, 0.09, 0.31], [x, 0.1, 0.1]);
+      foot.rotation.y = x < 0 ? -0.15 : 0.15;
+    });
+
+    const chestCore = new T.Mesh(new T.OctahedronGeometry(0.105, 0), cyan);
+    chestCore.position.set(0, 0.9, 0.61);
+    chestCore.rotation.y = Math.PI / 4;
+    this.root.add(chestCore);
+
+    const halo = new T.Mesh(
+      new T.TorusGeometry(0.91, 0.012, 8, 80),
+      new T.MeshBasicMaterial({ color: 0x43d7da, transparent: true, opacity: 0.48 })
+    );
+    halo.rotation.x = Math.PI / 2;
+    halo.position.y = 0.05;
+    this.root.add(halo);
+
+    const shadow = new T.Mesh(
+      new T.CircleGeometry(0.88, 48),
+      new T.MeshBasicMaterial({ color: 0x02101b, transparent: true, opacity: 0.32, depthWrite: false })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(0, 0.015, 0);
+    shadow.scale.set(1.18, 0.48, 1);
+    this.scene.add(shadow);
+  }
+
+  setState(state) {
+    this.state = state || "idle";
+  }
+
+  _watchSize() {
+    const resize = () => {
+      const rect = this.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      this.camera.aspect = rect.width / rect.height;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(Math.round(rect.width), Math.round(rect.height), false);
+    };
+    this.resizeObserver = new ResizeObserver(resize);
+    this.resizeObserver.observe(this.canvas);
+    resize();
+  }
+
+  _watchVisibility() {
+    if (!("IntersectionObserver" in window)) {
+      this.visible = true;
+      return;
+    }
+    this.intersection = new IntersectionObserver((entries) => {
+      this.visible = entries.some((entry) => entry.isIntersecting);
+    }, { threshold: 0.01 });
+    this.intersection.observe(this.canvas);
+  }
+
+  _animate = () => {
+    if (this.disposed) return;
+    this.rafId = requestAnimationFrame(this._animate);
+    if (!this.visible || document.hidden) return;
+
+    this.time += 0.016;
+    const t = this.time;
+    const listening = this.state === "listening";
+    const thinking = this.state === "thinking";
+    const speaking = this.state === "speaking";
+    const success = this.state === "success";
+    const warning = this.state === "warning";
+    const breathe = Math.sin(t * 1.3) * 0.025;
+    this.root.position.y = 0.18 + Math.sin(t * 1.05) * 0.045;
+    this.root.rotation.y = Math.sin(t * 0.48) * (listening ? 0.17 : 0.06);
+    this.body.scale.y = 0.94 + breathe;
+    this.headPivot.rotation.z += (((thinking ? -0.18 : warning ? 0.11 : 0) + Math.sin(t * (listening ? 1.3 : 0.55)) * (listening ? 0.06 : 0.025)) - this.headPivot.rotation.z) * 0.08;
+    this.headPivot.rotation.y += ((listening ? 0.18 : Math.sin(t * 0.7) * 0.035) - this.headPivot.rotation.y) * 0.06;
+    this.beak.scale.y = speaking ? 1 + Math.abs(Math.sin(t * 8)) * 0.5 : 1;
+    this.wings.forEach(({ mesh, side }) => {
+      const target = success ? side * -0.52 : (listening && side < 0 ? -0.12 : side * -0.16);
+      mesh.rotation.z += (target - mesh.rotation.z) * 0.09;
+    });
+    this.renderer.render(this.scene, this.camera);
+  };
+
+  dispose() {
+    this.disposed = true;
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.resizeObserver?.disconnect();
+    this.intersection?.disconnect();
+    this.renderer?.dispose();
+    this.scene?.traverse((object) => {
+      object.geometry?.dispose?.();
+      if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose());
+      else object.material?.dispose?.();
+    });
+  }
+}
