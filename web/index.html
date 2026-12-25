@@ -328,6 +328,27 @@
             <button id="save-notes" class="btn btn-secondary btn-sm" type="button">Save Notes</button>
           </aside>
         </div>
+
+        <section class="recording-panel card" aria-labelledby="recording-title">
+          <div class="recording-heading">
+            <div><p class="view-eyebrow">OPTIONAL · BROWSER-LOCAL</p><h3 id="recording-title">Camera &amp; interview recording</h3></div>
+            <span id="recording-status" class="recording-status">Off</span>
+          </div>
+          <p class="view-sub recording-disclosure">Recording stays in this browser. Get permission from everyone before recording. It is never uploaded; download it before closing this page.</p>
+          <video id="recording-preview" class="recording-preview hidden" autoplay muted playsinline aria-label="Camera preview"></video>
+          <div class="recording-controls">
+            <label class="recording-consent"><input id="recording-consent" type="checkbox"> Both participants have agreed to recording.</label>
+            <div class="recording-buttons">
+              <button id="camera-preview-button" class="btn btn-secondary btn-sm" type="button">Enable camera &amp; mic</button>
+              <button id="recording-start-button" class="btn btn-primary btn-sm" type="button" disabled>Start recording</button>
+              <button id="recording-stop-button" class="btn btn-secondary btn-sm hidden" type="button">Stop recording</button>
+              <button id="recording-download-button" class="btn btn-secondary btn-sm hidden" type="button">Download recording</button>
+              <button id="camera-stop-button" class="btn btn-ghost btn-sm hidden" type="button">Turn camera off</button>
+            </div>
+            <span id="recording-clock" class="recording-clock">00:00</span>
+          </div>
+          <p id="recording-help" class="recording-help">Enable the camera preview first. Your browser will ask for camera and microphone access.</p>
+        </section>
       </section>
 
       <!-- VIEW: INTERVIEW HISTORY -->
