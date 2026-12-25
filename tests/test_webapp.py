@@ -63,6 +63,21 @@ class WebStartTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             handler.dispatch("/api/session-note", {"notes": "x" * 10001})
 
+    def test_compare_rejects_different_job_descriptions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = WorkspaceStore(db_path=os.path.join(tmp, "ws.db"))
+            report = {"verdict": "Inconclusive", "evidence": [], "projects": [], "skills": {}, "job_fit": []}
+            ids = []
+            for candidate, job in (("A", "Backend engineer"), ("B", "Frontend engineer")):
+                ids.append(store.save_interview(
+                    candidate_id=candidate, repo_name="demo", mode="copilot", focus="project",
+                    duration_minutes=30, brief={}, transcript=[], report=report, job_description=job,
+                ))
+            handler = object.__new__(Handler)
+            handler.server = SimpleNamespace(store=store, copilot=None)
+            with self.assertRaisesRegex(ValueError, "same saved job description"):
+                handler.dispatch("/api/compare", {"ids": ids})
+
     def test_workspace_store_save_list_and_compare(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = WorkspaceStore(db_path=os.path.join(tmp, "ws.db"))
@@ -73,11 +88,15 @@ class WebStartTest(unittest.TestCase):
                   "skills": {"ownership": {"level": None, "evidence": []}},
                   "job_fit": [], "heuristics": []}
             id1 = store.save_interview(candidate_id="Alice", repo_name="app-a", mode="copilot", focus="project",
-                                       duration_minutes=30, brief={"summary": "ok"}, transcript=[], report=r1)
+                                       duration_minutes=30, brief={"summary": "ok"}, transcript=[], report=r1,
+                                       job_description="Backend engineer role")
             id2 = store.save_interview(candidate_id="Bob", repo_name="app-b", mode="copilot", focus="project",
-                                       duration_minutes=30, brief={"summary": "ok"}, transcript=[], report=r2)
+                                       duration_minutes=30, brief={"summary": "ok"}, transcript=[], report=r2,
+                                       job_description="Backend engineer role")
             items = store.list_interviews()
             self.assertEqual(len(items), 2)
+            self.assertEqual(items[0]["job_description"], "Backend engineer role")
+            self.assertEqual(store.get_interview(id1)["job_description"], "Backend engineer role")
             handler = object.__new__(Handler)
             handler.server = SimpleNamespace(store=store, copilot=None)
             ranked = handler.dispatch("/api/compare", {"ids": [id1, id2]})
