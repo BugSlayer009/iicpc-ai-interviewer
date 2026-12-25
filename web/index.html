@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#F5FAFC">
+  <meta name="theme-color" content="#071725">
   <meta name="description" content="Probe AI — 3D interview intelligence workspace with deterministic, source-linked analysis.">
   <title>Probe AI · Interview Intelligence</title>
-  <link rel="stylesheet" href="./styles.css?v=13">
+  <link rel="stylesheet" href="./styles.css?v=14">
 </head>
 <body>
   <!-- ================= 1. 3D LANDING ECOSYSTEM ================= -->
-  <section id="landing-view" class="landing-view">
+  <section id="landing-view" class="landing-view hidden">
     <div id="city-canvas-wrap" aria-hidden="true">
       <div class="city-fallback">
         <div class="city-fallback-core">PROBE AI</div>
@@ -66,17 +66,17 @@
   </section>
 
   <!-- ================= 2. OPERATIONAL APPLICATION SHELL ================= -->
-  <div id="app-shell" class="app-shell hidden">
+  <div id="app-shell" class="app-shell">
     <header class="app-topbar">
       <div class="topbar-left">
-        <button id="btn-back-3d" class="topbar-brand" type="button" title="Return to 3D Ecosystem">
+        <button id="btn-back-3d" class="topbar-brand" type="button" title="Open command center">
           <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
             <polygon points="32,4 57,18 57,46 32,60 7,46 7,18" fill="#073D43" stroke="#00C99A" stroke-width="3"/>
             <path d="M23 44V20h12c5.5 0 9 3.2 9 8.2S40.5 36 35 36h-6v8h-6Z" fill="#00C99A"/>
           </svg>
           <span>PROBE <em>AI</em></span>
         </button>
-        <button id="nav-3d-city" class="btn btn-ghost btn-sm" type="button">3D City View</button>
+        <button id="nav-3d-city" class="btn btn-ghost btn-sm" type="button">3D view</button>
       </div>
       <div class="topbar-right">
         <span class="pill"><span id="status-dot" class="status-dot"></span><span id="session-status">NO ACTIVE SESSION</span></span>
@@ -106,7 +106,7 @@
 
     <main class="app-main">
       <!-- VIEW: OVERVIEW -->
-      <section id="view-overview" class="app-view hidden">
+      <section id="view-overview" class="app-view">
         <div class="command-topline">
           <div class="global-search-wrap">
             <label class="sr-only" for="global-search">Search saved candidates and interviews</label>
@@ -468,6 +468,6 @@
     </button>
   </div>
 
-  <script type="module" src="./app.js?v=12"></script>
+  <script type="module" src="./app.js?v=14"></script>
 </body>
 </html>
