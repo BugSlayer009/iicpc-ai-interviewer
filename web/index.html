@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F5FAFC">
-  <meta name="description" content="Probe AI — 3D-powered Interview Intelligence Platform for evidence-first technical interviews.">
+  <meta name="description" content="Probe AI — 3D interview intelligence workspace with deterministic, source-linked analysis.">
   <title>Probe AI · Interview Intelligence</title>
-  <link rel="stylesheet" href="./styles.css?v=12">
+  <link rel="stylesheet" href="./styles.css?v=13">
 </head>
 <body>
   <!-- ================= 1. 3D LANDING ECOSYSTEM ================= -->
@@ -39,9 +39,9 @@
         </div>
 
         <div class="trust-badges-card">
-          <div><i>⚡</i> AI-Powered</div>
-          <div><i>🛡</i> Secure &amp; Reliable</div>
-          <div><i>📊</i> Enterprise Ready</div>
+          <div><i>⌕</i> Evidence-led</div>
+          <div><i>◈</i> Local-first</div>
+          <div><i>✓</i> Human-reviewed</div>
         </div>
       </header>
 
@@ -107,21 +107,105 @@
     <main class="app-main">
       <!-- VIEW: OVERVIEW -->
       <section id="view-overview" class="app-view hidden">
-        <div class="view-header">
-          <div><p class="view-eyebrow">01 / ECOSYSTEM OVERVIEW</p><h2 class="view-title">Probe AI Command Center</h2><p class="view-sub">Five interconnected intelligence systems backed by deterministic Git &amp; citation verification.</p></div>
-          <button class="btn btn-primary" data-goto="setup" type="button">Prepare New Interview →</button>
+        <div class="command-topline">
+          <div class="global-search-wrap">
+            <label class="sr-only" for="global-search">Search saved candidates and interviews</label>
+            <span class="search-glyph" aria-hidden="true">⌕</span>
+            <input id="global-search" type="search" autocomplete="off" placeholder="Search candidates, repositories, or interviews">
+            <div id="global-search-results" class="global-search-results hidden" role="listbox" aria-label="Search results"></div>
+          </div>
+          <div class="command-top-actions"><span class="command-local-status"><i></i> Local workspace</span><button class="btn btn-primary" data-goto="setup" type="button">Start interview <span>↗</span></button></div>
         </div>
-        <div class="grid-3" style="margin-bottom:20px;">
-          <div class="card"><span class="stat-label">Active Session</span><div id="ov-active" class="stat-value">Idle</div></div>
-          <div class="card"><span class="stat-label">Saved Interviews in DB</span><div id="ov-saved-count" class="stat-value">0</div></div>
-          <div class="card"><span class="stat-label">Evidence Rule</span><div class="stat-value" style="font-size:18px;">Unverified ≠ False</div></div>
-        </div>
-        <div class="grid-5">
-          <div class="card"><h3>Candidate Intelligence</h3><p class="view-sub">Extract projects, skills, and claims from resumes.</p><br><button class="btn btn-secondary btn-sm" data-goto="candidates" type="button">Open →</button></div>
-          <div class="card"><h3>Evidence Verification</h3><p class="view-sub">Inspect repository facts, git blame, and citations.</p><br><button class="btn btn-secondary btn-sm" data-goto="evidence" type="button">Open →</button></div>
-          <div class="card"><h3>AI Interview Agent</h3><p class="view-sub">3-panel live cockpit with question plans &amp; transcript.</p><br><button class="btn btn-secondary btn-sm" data-goto="setup" type="button">Prepare →</button></div>
-          <div class="card"><h3>Evaluation Engine</h3><p class="view-sub">Review verdicts, skill levels, and heuristics.</p><br><button class="btn btn-secondary btn-sm" data-goto="report" type="button">Open →</button></div>
-          <div class="card"><h3>Candidate Database</h3><p class="view-sub">Compare candidates using deterministic ranking.</p><br><button class="btn btn-secondary btn-sm" data-goto="compare" type="button">Open →</button></div>
+        <div class="command-center-grid">
+          <aside class="command-left-rail">
+            <section class="command-panel">
+              <div class="command-panel-heading"><span>Workspace statistics</span><button class="subtle-icon" type="button" data-goto="history" aria-label="Open interview history">↗</button></div>
+              <div class="workspace-stat-list">
+                <button class="workspace-stat" type="button" data-goto="candidates"><span class="stat-symbol">◉</span><span><strong id="ov-candidate-count">0</strong><small>Saved candidates</small></span><span class="stat-trend">Profiles</span></button>
+                <button class="workspace-stat" type="button" data-goto="history"><span class="stat-symbol">◷</span><span><strong id="ov-session-count">0</strong><small>Interview sessions</small></span><span class="stat-trend">History</span></button>
+                <button class="workspace-stat" type="button" data-goto="workspace"><span class="stat-symbol">◌</span><span><strong id="ov-active-count">0</strong><small>In progress</small></span><span class="stat-trend">Live</span></button>
+                <button class="workspace-stat" type="button" data-goto="report"><span class="stat-symbol">▤</span><span><strong id="ov-report-count">0</strong><small>Saved reports</small></span><span class="stat-trend">Review</span></button>
+              </div>
+            </section>
+            <section class="command-panel system-health-panel">
+              <div class="command-panel-heading"><span>System health</span><span id="ov-health-summary" class="health-summary">Checking</span></div>
+              <div class="health-list">
+                <div class="health-row"><span>Local service</span><b id="sys-backend" class="health-state">Checking</b></div>
+                <div class="health-row"><span>Workspace database</span><b id="sys-database" class="health-state">Checking</b></div>
+                <div class="health-row"><span>Interview engine</span><b id="sys-engine" class="health-state">Local rules</b></div>
+                <div class="health-row"><span>Repository analysis</span><b id="sys-repository" class="health-state">Ready</b></div>
+                <div class="health-row"><span>Speech recognition</span><b id="sys-speech" class="health-state">Checking</b></div>
+                <div class="health-row"><span>Recording</span><b id="sys-recording" class="health-state">Checking</b></div>
+              </div>
+              <p class="health-note">Speech and recording availability depends on this browser and device.</p>
+            </section>
+            <section class="command-panel action-panel">
+              <div class="command-panel-heading"><span>Next action</span><span class="action-indicator"></span></div>
+              <p id="ov-next-action">Prepare a candidate to begin an evidence review.</p>
+              <button id="ov-action-button" class="text-action" type="button">Prepare interview <span>→</span></button>
+            </section>
+          </aside>
+
+          <section class="command-center-main">
+            <section class="network-panel">
+              <div class="network-panel-header">
+                <div><p class="view-eyebrow">PROBE AI · LIVE SYSTEM MAP</p><h2>Intelligence network</h2><p class="view-sub">Select a node to open its working area. Node states follow the current workspace.</p></div>
+                <span id="network-live-pill" class="network-live-pill"><i></i><span>Awaiting session</span></span>
+              </div>
+              <div id="intelligence-network" class="intelligence-network">
+                <svg class="network-lines" viewBox="0 0 900 500" preserveAspectRatio="none" role="presentation" aria-hidden="true">
+                  <path d="M140 80 C265 110 310 160 448 242"/><path d="M140 205 C250 210 330 230 448 242"/>
+                  <path d="M140 330 C260 305 330 265 448 242"/><path d="M140 420 C260 370 345 300 448 242"/>
+                  <path d="M760 82 C620 100 560 175 448 242"/><path d="M760 205 C630 215 555 230 448 242"/>
+                  <path d="M760 330 C635 300 560 265 448 242"/><path d="M760 420 C630 370 555 300 448 242"/>
+                  <circle class="network-packet packet-a" r="4"><animateMotion dur="4.8s" repeatCount="indefinite" path="M140 80 C265 110 310 160 448 242"/></circle>
+                  <circle class="network-packet packet-b" r="4"><animateMotion dur="5.6s" repeatCount="indefinite" path="M448 242 C560 265 635 300 760 330"/></circle>
+                  <circle class="network-packet packet-c" r="3"><animateMotion dur="6.4s" repeatCount="indefinite" path="M760 205 C630 215 555 230 448 242"/></circle>
+                </svg>
+                <button class="network-node node-resume" type="button" data-network-node="resume" data-network-view="setup"><span class="network-node-icon">▤</span><span><strong>Resume intelligence</strong><small>Prepare candidate context</small><em>Idle</em></span></button>
+                <button class="network-node node-skills" type="button" data-network-node="skills" data-network-view="evidence"><span class="network-node-icon">⌘</span><span><strong>Skill mapping</strong><small>Role requirements</small><em>Idle</em></span></button>
+                <button class="network-node node-project" type="button" data-network-node="project" data-network-view="evidence"><span class="network-node-icon">⌕</span><span><strong>Project investigation</strong><small>Local repository</small><em>Idle</em></span></button>
+                <button class="network-node node-git" type="button" data-network-node="git" data-network-view="evidence"><span class="network-node-icon">⌘</span><span><strong>Git history</strong><small>Source attribution context</small><em>Idle</em></span></button>
+                <button class="network-core" type="button" data-network-node="core" data-network-view="overview" aria-label="Probe AI deterministic evidence engine"><span class="core-orbit orbit-one"></span><span class="core-orbit orbit-two"></span><span class="core-mark">P</span><strong>PROBE AI</strong><small>Evidence engine</small></button>
+                <button class="network-node node-questions" type="button" data-network-node="questions" data-network-view="workspace"><span class="network-node-icon">✳</span><span><strong>Question plan</strong><small>Evidence-led prompts</small><em>Idle</em></span></button>
+                <button class="network-node node-interview" type="button" data-network-node="interview" data-network-view="workspace"><span class="network-node-icon">◌</span><span><strong>Live interview</strong><small>Transcript and notes</small><em>Idle</em></span></button>
+                <button class="network-node node-analysis" type="button" data-network-node="analysis" data-network-view="report"><span class="network-node-icon">▥</span><span><strong>Answer analysis</strong><small>Provisional signals</small><em>Idle</em></span></button>
+                <button class="network-node node-report" type="button" data-network-node="report" data-network-view="report"><span class="network-node-icon">▧</span><span><strong>Final report</strong><small>Reviewable findings</small><em>Idle</em></span></button>
+              </div>
+              <div class="network-legend"><span><i class="legend-dot is-ready"></i> Available</span><span><i class="legend-dot is-active"></i> Active session</span><span><i class="legend-dot"></i> Waiting for input</span></div>
+            </section>
+            <div class="command-bottom-grid">
+              <section class="command-panel analytics-panel">
+                <div class="command-panel-heading"><span>Interview activity</span><button class="subtle-icon" type="button" data-goto="history" aria-label="Open interview history">↗</button></div>
+                <p class="panel-caption">Saved interviews over the last seven days</p>
+                <div id="ov-week-chart" class="activity-chart" aria-label="Saved interviews by day"></div>
+              </section>
+              <section class="command-panel recent-panel">
+                <div class="command-panel-heading"><span>Recent candidates</span><button class="subtle-icon" type="button" data-goto="candidates" aria-label="Open candidates">↗</button></div>
+                <div id="ov-recent-list" class="recent-list"><p class="panel-caption">Saved interview history will appear here.</p></div>
+              </section>
+            </div>
+          </section>
+
+          <aside class="assistant-panel">
+            <div class="assistant-panel-head"><span class="assistant-eyebrow"><i></i> PROBE COMPANION</span><span id="ov-assistant-state" class="assistant-state">Idle</span></div>
+            <div class="penguin-stage">
+              <div class="penguin-stage-halo"></div>
+              <canvas id="penguin-main-canvas" class="penguin-main-canvas" aria-label="Animated Probe Penguin assistant" role="img"></canvas>
+              <div class="penguin-main-fallback" aria-hidden="true">
+                <div class="penguin-3d-body"><span class="penguin-3d-head"><i></i><i></i><b></b></span><span class="penguin-3d-belly"><b>P</b></span><span class="penguin-3d-wing wing-left"></span><span class="penguin-3d-wing wing-right"></span><span class="penguin-3d-feet"><i></i><i></i></span></div>
+              </div>
+              <span class="penguin-stage-shadow"></span>
+            </div>
+            <div class="assistant-copy"><h2>Probe Penguin</h2><p id="ov-assistant-context">Ready to guide the interview workflow.</p></div>
+            <div class="assistant-context-card"><span class="assistant-context-label">Current focus</span><strong id="ov-assistant-focus">No candidate selected</strong></div>
+            <div class="assistant-action-list">
+              <button id="ov-assistant-start" type="button"><span>＋</span><span><strong>Prepare interview</strong><small>Review resume, role, repository</small></span><b>→</b></button>
+              <button id="ov-assistant-evidence" type="button"><span>⌕</span><span><strong>Inspect evidence</strong><small>Open source-linked findings</small></span><b>→</b></button>
+              <button id="ov-assistant-question" type="button"><span>✳</span><span><strong>Suggest next question</strong><small>Uses the current interview plan</small></span><b>→</b></button>
+            </div>
+            <p class="assistant-disclosure">Suggestions use the local deterministic interview engine and available session evidence.</p>
+          </aside>
         </div>
       </section>
 
@@ -289,7 +373,7 @@
     <aside id="penguin-drawer" class="penguin-drawer hidden" aria-label="Probe Penguin AI Copilot">
       <div class="penguin-drawer-head">
         <div>
-          <strong>Probe Penguin AI</strong>
+          <strong>Probe Penguin · Interview Copilot</strong>
           <small id="pg-status-line">Ready to guide every step</small>
         </div>
         <button id="pg-close" class="btn btn-ghost btn-sm" type="button" style="color:#fff;border-color:rgba(255,255,255,0.2);">×</button>
@@ -303,7 +387,7 @@
         <!-- Penguin quick-action menu -->
         <div class="menu-panel" id="penguin-menu" style="background: rgba(16,47,54,0.94); border: 1px solid rgba(0,201,154,0.45); color:#eafaf6; padding:14px 16px; border-radius:20px; margin-top:8px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-            <strong style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#00C99A;">Probe Penguin AI — Quick Actions</strong>
+            <strong style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#00C99A;">Probe Penguin · Quick Actions</strong>
             <button id="pg-menu-close" class="btn btn-ghost btn-sm" type="button" style="color:#fff;border-color:rgba(255,255,255,0.2);">×</button>
           </div>
           <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;">
@@ -320,7 +404,7 @@
         </div>
 
         <div id="pg-live-box" class="penguin-step-box hidden">
-          <h4>AI Question Engine</h4>
+          <h4>Deterministic Question Plan</h4>
           <p id="pg-question-text" style="margin:0 0 8px;font-weight:600;color:#fff;"></p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="pg-ask-btn" class="btn btn-primary btn-sm" type="button">Ask Question →</button>
