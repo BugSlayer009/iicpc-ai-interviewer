@@ -37,6 +37,7 @@ class InterviewServer(ThreadingHTTPServer):
         self.focus = "project"
         self.duration_minutes = 30
         self.session_notes = ""
+        self.job_description = ""
 
     def clear_session(self):
         self.copilot = None
@@ -50,6 +51,7 @@ class InterviewServer(ThreadingHTTPServer):
         self.focus = "project"
         self.duration_minutes = 30
         self.session_notes = ""
+        self.job_description = ""
         if self.session_files:
             self.session_files.cleanup()
             self.session_files = None
@@ -167,8 +169,15 @@ class Handler(BaseHTTPRequestHandler):
             selected = [it for it in items if not wanted_ids or it["id"] in wanted_ids]
             if len(selected) < 2:
                 raise ValueError("Select at least two saved interviews to compare")
+            candidates = [str(it.get("candidate_id", "Candidate")).strip().casefold() for it in selected]
+            if len(candidates) != len(set(candidates)):
+                raise ValueError("Select one saved interview per candidate")
+            job_keys = {" ".join(str(it.get("job_description", "")).split()).casefold() for it in selected}
+            if "" in job_keys or len(job_keys) != 1:
+                raise ValueError("Compare interviews that share the same saved job description")
+            role = selected[0].get("job_description", "")
             rank_input = [{"candidate": f"{it['candidate_id']} (#{it['id']})", "report": it["report"]} for it in selected]
-            ranked = Copilot().rank("", rank_input)
+            ranked = Copilot().rank(role, rank_input)
             return {"ranking": ranked.get("ranking", []), "items": selected}
         if copilot is None:
             raise RuntimeError("Start an interview before sending turns")
@@ -188,6 +197,7 @@ class Handler(BaseHTTPRequestHandler):
                 report=report,
                 github=getattr(self.server, "github_facts", None),
                 session_notes=getattr(self.server, "session_notes", ""),
+                job_description=getattr(self.server, "job_description", ""),
             )
             return {"id": row_id, "report": report}
         if path == "/api/suggest":
@@ -277,6 +287,7 @@ class Handler(BaseHTTPRequestHandler):
         self.server.focus = focus
         self.server.duration_minutes = duration_minutes
         self.server.session_notes = ""
+        self.server.job_description = job_text
         self.server.github_facts = public_repository_facts(repo_url, github_login) if repo_url else {
             "available": False, "reason": "No public GitHub repository URL was supplied."}
         return {"brief": brief, "suggestion": copilot.suggest(), "github": self.server.github_facts,
