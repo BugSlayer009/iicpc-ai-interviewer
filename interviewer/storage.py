@@ -54,10 +54,13 @@ class WorkspaceStore:
                 )
                 """
             )
+            columns = {row["name"] for row in conn.execute("PRAGMA table_info(interviews)").fetchall()}
+            if "job_description" not in columns:
+                conn.execute("ALTER TABLE interviews ADD COLUMN job_description TEXT NOT NULL DEFAULT ''")
             conn.commit()
 
     def save_interview(self, *, candidate_id, repo_name, mode, focus, duration_minutes,
-                       brief, transcript, report, github=None, session_notes=""):
+                       brief, transcript, report, github=None, session_notes="", job_description=""):
         verdict = str((report or {}).get("verdict") or "Inconclusive")
         created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with closing(self._connect()) as conn:
@@ -66,8 +69,8 @@ class WorkspaceStore:
                 INSERT INTO interviews (
                     candidate_id, repo_name, mode, focus, duration_minutes,
                     verdict, created_at, brief_json, transcript_json, report_json,
-                    github_json, session_notes
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    github_json, session_notes, job_description
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     candidate_id or "Candidate",
@@ -82,6 +85,7 @@ class WorkspaceStore:
                     json.dumps(report or {}),
                     json.dumps(github) if github is not None else None,
                     session_notes or "",
+                    str(job_description or ""),
                 ),
             )
             conn.commit()
@@ -93,7 +97,7 @@ class WorkspaceStore:
                 """
                 SELECT id, candidate_id, repo_name, mode, focus, duration_minutes,
                        verdict, created_at, brief_json, transcript_json, report_json,
-                       github_json, session_notes
+                       github_json, session_notes, job_description
                 FROM interviews
                 ORDER BY id DESC
                 LIMIT ?
@@ -116,6 +120,7 @@ class WorkspaceStore:
                 "report": json.loads(row["report_json"]),
                 "github": json.loads(row["github_json"]) if row["github_json"] else None,
                 "session_notes": row["session_notes"],
+                "job_description": row["job_description"],
             })
         return items
 
@@ -132,7 +137,7 @@ class WorkspaceStore:
                 """
                 SELECT id, candidate_id, repo_name, mode, focus, duration_minutes,
                        verdict, created_at, brief_json, transcript_json, report_json,
-                       github_json, session_notes
+                       github_json, session_notes, job_description
                 FROM interviews
                 WHERE id = ?
                 """,
@@ -158,12 +163,14 @@ class WorkspaceStore:
             "report": json.loads(row["report_json"]),
             "github": json.loads(row["github_json"]) if row["github_json"] else None,
             "session_notes": row["session_notes"],
+            "job_description": row["job_description"],
         }
 
     def update_interview(self, interview_id, **fields):
         allowed = {
             "candidate_id", "repo_name", "mode", "focus", "duration_minutes",
             "verdict", "brief", "transcript", "report", "github", "session_notes",
+            "job_description",
         }
         updates = []
         params = []
@@ -187,6 +194,8 @@ class WorkspaceStore:
                     raise ValueError("duration_minutes must be 15, 30, 45, or 60")
             if key == "session_notes" and len(str(value)) > MAX_NOTES_LENGTH:
                 raise ValueError("session_notes must be %d characters or fewer" % MAX_NOTES_LENGTH)
+            if key == "job_description" and len(str(value)) > 50000:
+                raise ValueError("job_description must be 50,000 characters or fewer")
             if key in ("brief", "transcript", "report", "github"):
                 value = json.dumps(value if value is not None else ({} if key != "github" else None))
             updates.append("%s = ?" % key)
@@ -250,7 +259,7 @@ class WorkspaceStore:
                 """
                 SELECT id, candidate_id, repo_name, mode, focus, duration_minutes,
                        verdict, created_at, brief_json, transcript_json, report_json,
-                       github_json, session_notes
+                       github_json, session_notes, job_description
                 FROM interviews %s
                 ORDER BY id DESC
                 LIMIT ? OFFSET ?
