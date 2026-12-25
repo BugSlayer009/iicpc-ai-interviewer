@@ -4,7 +4,7 @@
 
 ### An evidence-first workspace for thoughtful technical interviews.
 
-Probe AI helps interviewers prepare a source-linked project brief, follow the conversation, and leave with reviewable notes in a local-first workspace.
+Probe AI is a local-first interview intelligence workspace with a live command center, source-linked project review, a deterministic interview copilot, saved candidate sessions, and evidence-based reports.
 
 <br>
 
@@ -44,7 +44,7 @@ This project brings those materials beside the conversation. It reads one local 
 | Repository context | Summarizes commit history, author names, dates, and surviving-line shares | Local Git commands inspect the supplied checkout; provenance checks report selected markers with citations |
 | Interview flow | Suggests up to 10 questions about ownership, understanding, design reasoning, and job fit | `suggest()` proposes, `asked()` stores the question actually used, and `record()` stores an answer |
 | Answer notes | Gives a provisional detail signal and keeps the submitted answer citation | A transparent marker-based rubric in `heuristics.py`; it does not assess meaning or truth |
-| Local interview room | Adds candidate label, human-led or deterministic AI-guided flow, interview focus, a pausable timer, typed/speech transcript, private interviewer notes, and a readable report | The Python standard-library HTTP server serves the browser UI on loopback and keeps one active session in memory; a compact workspace rail links setup, conversation, evidence, notes, and report, while session snapshots count only recorded questions, candidate responses, and supplied claims |
+| Command center and local interview room | Adds a dark intelligence workspace, state-driven network, procedural 3D penguin, candidate label, human-led or deterministic AI-guided flow, focus, timer, typed/speech transcript, notes, and report | The Python server serves the UI on loopback. Active session state stays in memory; saved completed sessions and reports are stored in a local SQLite database. The network reflects real available data and active session state |
 | Optional GitHub context | Displays public repository stats and contributor statistics with a retrieval timestamp | The web adapter queries GitHub's public REST API when a public repository URL is supplied; no GitHub token is used |
 | Harness and JSONL entry points | Supports IICPC class mode and a line-oriented Docker interface | `entry.py` exposes `Copilot`; `interviewer.main` reads one JSON request per stdin line |
 
@@ -259,7 +259,7 @@ The Docker image pins Python 3.11 and installs Git. Build it with `docker build 
 - Answer levels depend on word and marker presence. They do not measure correctness, communication quality, leadership, or future performance.
 - The live room accepts pasted resume text; PDF extraction is not implemented. It reviews one local repository per session.
 - LinkedIn is not fetched or authenticated. Automatic speaker separation, server-side recording storage, and provider-backed transcription are not implemented. Browser speech recognition availability and processing location depend on the browser.
-- The web room supports one active in-memory session per process and has no login. Private notes and interview state disappear when the process stops. The browser timer restarts from its configured duration after a page refresh. Keep the server on its loopback address; do not expose it to a network.
+- The web room supports one active session per process and has no login. Active session state and private notes are in memory; completed sessions and reports can be saved to the local SQLite workspace database. The browser timer restarts from its configured duration after a page refresh. Keep the server on its loopback address; do not expose it to a network.
 - GitHub lookups are optional and can be rate-limited or temporarily unavailable. The core harness does not need GitHub access.
 - No target-machine latency benchmark has been recorded. See [`docs/latency.md`](docs/latency.md); no performance numbers are claimed here.
 
@@ -284,8 +284,8 @@ The Docker image pins Python 3.11 and installs Git. Build it with `docker build 
 
 | State | Work |
 | --- | --- |
-| **Implemented** | Seven-method harness core; local browser room; human-led and deterministic AI-guided question flow; candidate labels, focus and timer; typed transcript; private session notes; opt-in browser speech helper; consent-gated local audio/video capture and download; one-repository evidence brief; public GitHub context; evidence-backed report; JSON export; deterministic unit tests |
-| **In progress** | Durable session storage, transcript correction, multi-repository inputs, provider-backed transcription, semantic answer assessment, and authenticated multi-user operation |
+| **Implemented** | Seven-method harness core; navy command center with interactive state-linked network and procedural 3D penguin; local browser room; human-led and deterministic AI-guided question flow; candidate labels, focus and timer; typed transcript; private session notes; opt-in browser speech helper; consent-gated local audio/video capture and download; one-repository evidence brief; public GitHub context; SQLite storage for saved sessions and reports; same-role candidate comparison; evidence-backed report; JSON export; deterministic unit tests |
+| **In progress** | Resume file extraction, multi-repository inputs, provider-backed transcription or semantic assessment, and authenticated multi-user operation |
 | **Planned** | Text extraction for uploaded resumes; better paraphrase-aware claim review; curated question packs for debugging and situational prompts; consent and retention controls for broader deployment |
 | **Not planned as an automatic judgment** | LinkedIn scraping, a truthfulness verdict, personality/leadership prediction, or automated hire/reject decision |
 
