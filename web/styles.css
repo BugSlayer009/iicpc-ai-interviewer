@@ -812,3 +812,22 @@ body[data-penguin-state="warning"] .penguin-svg{filter:drop-shadow(0 10px 22px #
 .app-shell .report-card,.app-shell .report-section{background:#102b3d;border-color:#234457;color:#eaf6fb}.app-shell .toast{background:#12384a;border-color:#42d6e8;color:#f4faff}.app-shell button:focus-visible,.app-shell a:focus-visible,.app-shell input:focus-visible,.app-shell textarea:focus-visible,.app-shell select:focus-visible{outline:2px solid #42d6e8;outline-offset:2px}
 @media(max-width:1020px){.command-center-grid{grid-template-columns:minmax(180px,.7fr) minmax(0,1.7fr)}.assistant-panel{grid-column:1/-1}}
 @media(max-width:620px){.command-center-grid{grid-template-columns:1fr}.command-left-rail{display:grid;grid-template-columns:1fr}.assistant-panel{grid-column:auto}}
+
+
+/* Live-session camera and microphone controls */
+.recording-panel{margin-top:14px;padding:16px;background:linear-gradient(150deg,#102b3d,#0b2030);border:1px solid #234457;border-radius:15px;color:#f4faff;box-shadow:0 12px 36px #0003}
+.recording-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.recording-heading h3{margin:3px 0 0;color:#f4faff;font-size:16px}
+.recording-status{padding:5px 10px;border:1px solid #31546a;border-radius:999px;background:#0a1c29;color:#b8cad4;font:10px var(--mono)}
+.recording-status.is-recording{border-color:#b33e4a;background:#3e1923;color:#ffb5bd;animation:recordPulse 1.4s ease-in-out infinite}
+.recording-disclosure{margin:8px 0 12px;font-size:11px;line-height:1.5}
+.recording-preview{display:block;width:min(100%,560px);max-height:270px;aspect-ratio:16/9;object-fit:cover;margin:10px auto 12px;border:1px solid #2b596e;border-radius:12px;background:#061521}
+.recording-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.recording-consent{display:flex;align-items:center;gap:8px;color:#d8e9f1;font-size:11px;cursor:pointer}
+.recording-consent input{width:16px;height:16px;accent-color:#41d9c5}
+.recording-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.recording-clock{min-width:50px;text-align:center;color:#91e8dd;font:11px var(--mono)}
+.recording-help{margin:10px 0 0;color:#a6bdcc;font-size:10px;line-height:1.45}
+#mic-button.is-listening{border-color:#42d6e8;background:#10384b;color:#b8fff1;box-shadow:0 0 0 3px #42d6e820}
+@keyframes recordPulse{50%{box-shadow:0 0 0 4px #fb5a6b22}}
+@media(max-width:620px){.recording-controls{align-items:flex-start;flex-direction:column}.recording-buttons{width:100%}.recording-buttons button{flex:1 1 auto}}
