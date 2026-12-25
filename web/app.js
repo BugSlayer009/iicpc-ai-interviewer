@@ -3,7 +3,7 @@ import { PLATFORMS, ProbeCity3D, ProbePenguin3D } from "./scene3d.js";
 const $ = (id) => document.getElementById(id);
 
 const state = {
-  view: "landing",
+  view: "overview",
   active: false,
   pending: false,
   candidateId: "Candidate",
@@ -751,7 +751,7 @@ function bindEvents() {
   bindCommandCenterEvents();
   $("cta-get-started").addEventListener("click", () => showView("setup"));
   $("cta-explore").addEventListener("click", () => showView("overview"));
-  $("btn-back-3d").addEventListener("click", () => showView("landing"));
+  $("btn-back-3d").addEventListener("click", () => showView("overview"));
   $("nav-3d-city").addEventListener("click", () => showView("landing"));
 
   document.querySelectorAll(".nav-item[data-view]").forEach((btn) => {
@@ -988,6 +988,7 @@ async function restoreStatus() {
 }
 
 bindEvents();
+showView("overview");
 init3D();
 initPenguins();
 restoreStatus();
