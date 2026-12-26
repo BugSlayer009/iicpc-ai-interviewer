@@ -42,6 +42,7 @@ This project brings those materials beside the conversation. It reads one local 
 | Evidence brief | Lists project claims, repository facts, provenance signals, and supplied build output | `Copilot.start()` combines small parsers and read-only Git queries; `Cite` validates returned evidence |
 | Claim review | Shows when tracked repository text overlaps with a resume bullet | A deterministic lexical scan checks selected tracked text files; a match is a review lead, not proof |
 | Repository context | Summarizes commit history, author names, dates, and surviving-line shares | Local Git commands inspect the supplied checkout; provenance checks report selected markers with citations |
+| Candidate research | Searches saved records by text, role and record state; opens a source-derived relationship map, project claims, transcript terms and review report | The candidate workspace operates on persisted interview snapshots; repeated terms show frequency, not proficiency |
 | Interview flow | Suggests up to 10 questions about ownership, understanding, design reasoning, and job fit | `suggest()` proposes, `asked()` stores the question actually used, and `record()` stores an answer |
 | Answer notes | Gives a provisional detail signal and keeps the submitted answer citation | A transparent marker-based rubric in `heuristics.py`; it does not assess meaning or truth |
 | Command center and local interview room | Adds a dark intelligence workspace, state-driven network, procedural 3D penguin, candidate label, human-led or deterministic AI-guided flow, focus, timer, typed/speech transcript, notes, and report | The Python server serves the UI on loopback. Active session state stays in memory; saved completed sessions and reports are stored in a local SQLite database. The network reflects real available data and active session state |
@@ -274,6 +275,7 @@ The Docker image pins Python 3.11 and installs Git. Build it with `docker build 
 ## Documentation and project status
 
 - [Architecture and data boundaries](docs/architecture.md) — components, routes, data flow, state, and privacy.
+- [Functionality inventory](docs/functionality-inventory.md) — implemented controls, runtime boundaries, and remaining milestones.
 - [Local container deployment](docs/deployment.md) — loopback-only Docker Compose setup and its current limits.
 - [Live room scope and roadmap](docs/live-room-plan.md) — implemented behavior and planned work.
 - [Latency record](docs/latency.md) — methodology and currently unmeasured status.
