@@ -299,3 +299,10 @@ The project is built for the IICPC Winter AI Hackathon. It uses the Python stand
 
 <div align="center"><sub>Keep evidence close. Keep uncertainty visible. Leave the decision with the interviewer.</sub></div>
 
+
+## Engineering audit
+
+- [Function inventory](docs/function-inventory.md)
+- [Requirements traceability](docs/requirements-traceability.md)
+- [Test results and known limits](docs/test-results.md)
+- [Product functionality inventory](docs/functionality-inventory.md)
