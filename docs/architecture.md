@@ -139,6 +139,10 @@ The server binds to `127.0.0.1`, trying ports 8765–8770 (six ports starting at
 | `POST /api/report` | Return the structured final report |
 | `POST /api/stop` | Clear in-memory state and remove temporary session files |
 
+## Candidate research and review views
+
+The candidate research view filters persisted interview snapshots by candidate text, saved job description, record state, and sort order. Its relationship map is built from the selected snapshot's project, repository, transcript, evidence, and report fields. Topic counts come from saved project text and transcript passages; they are frequency indicators and never scores. The review view displays the selected stored report and exports its JSON.
+
 ## Storage, privacy, and network boundaries
 
 - Resume text, job text, and pasted build output are written under a Python temporary directory for the active session. `stop` and server shutdown clean it up.
