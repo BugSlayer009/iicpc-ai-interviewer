@@ -12,23 +12,85 @@ def _terms(text):
 
 
 def check_claim(repo, claim, cite):
-    """Return verified or unverifiable. Absence of a match is never contradiction."""
-    lines = []
+    """Verify a claim from tracked source or cite an explicit unchecked TODO.
+
+    README prose alone is not implementation evidence. An unchecked checklist
+    item can contradict a matching claim only when no matching source exists.
+    """
+    source_lines, todo_lines = [], []
     for path in sorted(cite._repos.get(repo, "") and _tracked_text_paths(cite, repo) or []):
         content = cite.file_lines(repo, path) or []
         claim_terms = _terms(claim)
         for index, line in enumerate(content, 1):
             overlap = claim_terms & _terms(line)
-            # Require more than a generic two-word coincidence for long claims.
             if len(overlap) >= H.CLAIM_MIN_OVERLAP:
                 ev = cite.code(repo, path, start_line=index, end_line=index)
                 if ev:
-                    lines.append((len(overlap), path, index, ev))
-    lines.sort(key=lambda x: (-x[0], x[1], x[2]))
-    if lines:
-        best = lines[:3]
+                    if re.match(r"^\s*(?:[-*+]\s+|\d+[.)]\s*)\[\s\]\s*", line):
+                        todo_lines.append((len(overlap), path, index, ev))
+                    elif not path.lower().endswith(".md") and not path.lower().startswith("docs/"):
+                        source_lines.append((len(overlap), path, index, ev))
+    source_lines.sort(key=lambda x: (-x[0], x[1], x[2]))
+    todo_lines.sort(key=lambda x: (-x[0], x[1], x[2]))
+    if source_lines:
+        best = source_lines[:3]
         return "verified", keep(*(x[3] for x in best))
+    if todo_lines:
+        return "contradicted", keep(*(x[3] for x in todo_lines[:3]))
     return "unverifiable", []
+
+
+def check_answer(repo, answer, cite):
+    """Match answer facts to tracked source, allowing small spelling differences.
+
+    The score counts distinct meaningful terms, not answer length. A source line
+    must support at least three terms before it can be cited as answer evidence.
+    """
+    from . import heuristics as H
+
+    answer_terms = sorted(_terms(answer))
+    if not answer_terms:
+        return []
+    lines = []
+    for path in sorted(_tracked_text_paths(cite, repo)):
+        for index, line in enumerate(cite.file_lines(repo, path) or [], 1):
+            source_terms = sorted(_terms(line))
+            matched = 0
+            unused = set(source_terms)
+            for term in answer_terms:
+                best = None
+                for source in unused:
+                    similarity = _term_similarity(term, source, H.ANSWER_TRIGRAM_THRESHOLD)
+                    if similarity and (best is None or similarity > best[0]):
+                        best = (similarity, source)
+                if best:
+                    matched += 1
+                    unused.remove(best[1])
+            if matched >= H.ANSWER_MIN_MATCHES:
+                citation = cite.code(repo, path, start_line=index, end_line=index)
+                if citation:
+                    lines.append((matched, path, index, citation))
+    lines.sort(key=lambda row: (-row[0], row[1], row[2]))
+    return [row[3] for row in lines[:3]]
+
+
+def _term_similarity(left, right, trigram_threshold):
+    """Return a score for exact, lightly stemmed, or character 3-gram matches."""
+    if left == right:
+        return 1.0
+    if min(len(left), len(right)) >= 5:
+        stems = ("ing", "ed", "es", "s")
+        for suffix in stems:
+            if left.endswith(suffix) and right == left[:-len(suffix)]:
+                return 0.9
+            if right.endswith(suffix) and left == right[:-len(suffix)]:
+                return 0.9
+    if min(len(left), len(right)) < 4:
+        return 0.0
+    grams_left = {left[i:i + 3] for i in range(len(left) - 2)}
+    grams_right = {right[i:i + 3] for i in range(len(right) - 2)}
+    score = len(grams_left & grams_right) / float(len(grams_left | grams_right) or 1)
+    return score if score >= trigram_threshold else 0.0
 
 
 def _tracked_text_paths(cite, repo):
