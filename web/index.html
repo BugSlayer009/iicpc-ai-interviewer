@@ -127,6 +127,20 @@
                 <button class="workspace-stat" type="button" data-goto="report"><span class="stat-symbol">▤</span><span><strong id="ov-report-count">0</strong><small>Saved reports</small></span><span class="stat-trend">Review</span></button>
               </div>
             </section>
+            <section class="command-panel pipeline-panel">
+              <div class="command-panel-heading"><span>Candidate pipeline</span><span id="ov-pipeline-total" class="health-summary">0 profiles</span></div>
+              <div class="pipeline-display">
+                <svg id="ov-pipeline-rings" viewBox="0 0 140 140" role="img" aria-label="Candidate pipeline stage counts">
+                  <circle class="pipeline-ring-bg" cx="70" cy="70" r="55"></circle><circle class="pipeline-ring stage-profile" data-stage="profiles" cx="70" cy="70" r="55"></circle>
+                  <circle class="pipeline-ring-bg" cx="70" cy="70" r="43"></circle><circle class="pipeline-ring stage-evidence" data-stage="evidence" cx="70" cy="70" r="43"></circle>
+                  <circle class="pipeline-ring-bg" cx="70" cy="70" r="31"></circle><circle class="pipeline-ring stage-answers" data-stage="answers" cx="70" cy="70" r="31"></circle>
+                  <circle class="pipeline-ring-bg" cx="70" cy="70" r="19"></circle><circle class="pipeline-ring stage-report" data-stage="report" cx="70" cy="70" r="19"></circle>
+                  <text id="ov-pipeline-center" x="70" y="74">0</text>
+                </svg>
+                <div id="ov-pipeline-legend" class="pipeline-legend"></div>
+              </div>
+              <p class="health-note">Counts are based on saved records. No prediction scores are shown.</p>
+            </section>
             <section class="command-panel system-health-panel">
               <div class="command-panel-heading"><span>System health</span><span id="ov-health-summary" class="health-summary">Checking</span></div>
               <div class="health-list">
@@ -212,12 +226,22 @@
       <!-- VIEW: CANDIDATES & PROFILES -->
       <section id="view-candidates" class="app-view hidden">
         <div class="view-header">
-          <div><p class="view-eyebrow">02 / CANDIDATE INTELLIGENCE</p><h2 class="view-title">Candidates &amp; Profiles</h2><p class="view-sub">Select a saved candidate profile or prepare a new candidate.</p></div>
-          <button class="btn btn-primary" data-goto="setup" type="button">+ New Candidate</button>
+          <div><p class="view-eyebrow">02 / CANDIDATE RESEARCH</p><h2 class="view-title">Candidate Research &amp; History</h2><p class="view-sub">Search saved interview records and follow only relationships present in stored evidence.</p></div>
+          <button class="btn btn-primary" data-goto="setup" type="button">+ New Interview</button>
         </div>
-        <div class="grid-2">
-          <div class="card"><h3>Saved Candidate Profiles</h3><div id="candidates-list"></div></div>
-          <div class="card"><h3>Selected Profile Details</h3><div id="candidate-profile-detail"><p class="view-sub">Select a candidate from the list to inspect extracted claims and verdict.</p></div></div>
+        <div class="research-filterbar card">
+          <label class="field">Search records<input id="candidate-search" type="search" placeholder="Candidate, project, skill, repo, or transcript"></label>
+          <label class="field">Role<select id="candidate-role-filter"><option value="">All roles</option></select></label>
+          <label class="field">Record status<select id="candidate-status-filter"><option value="">All saved records</option><option value="report">Report available</option><option value="answers">Has recorded answers</option><option value="evidence">Has project evidence</option></select></label>
+          <label class="field">Sort<select id="candidate-sort"><option value="recent">Most recent</option><option value="name">Candidate name</option><option value="answers">Most answers</option></select></label>
+        </div>
+        <div class="candidate-research-grid">
+          <div class="candidate-research-main">
+            <section class="card research-list-card"><div class="research-card-head"><h3>Saved candidate records</h3><span id="candidate-result-count" class="pill">0 records</span></div><div id="candidates-list"><p class="view-sub">Loading saved records…</p></div></section>
+            <section class="card research-graph-card"><div class="research-card-head"><div><h3>Evidence relationship map</h3><p class="view-sub">Nodes reflect the selected saved record. Select a node to inspect its source area.</p></div></div><div id="candidate-graph" class="candidate-graph"><p class="view-sub">Select a saved candidate to view its project and interview relationships.</p></div></section>
+            <section class="card research-topics-card"><div class="research-card-head"><div><h3>Topics found in the record</h3><p class="view-sub">Frequency in saved project text and transcript, not a proficiency score.</p></div></div><div id="candidate-topics" class="candidate-topics"><p class="view-sub">Select a saved candidate to inspect recurring terms.</p></div></section>
+          </div>
+          <aside class="card candidate-detail-card"><div class="research-card-head"><h3>Candidate profile</h3></div><div id="candidate-profile-detail"><p class="view-sub">Select a saved candidate record to inspect its evidence and interview.</p></div></aside>
         </div>
       </section>
 
