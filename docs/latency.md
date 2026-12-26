@@ -1,9 +1,18 @@
 # Latency record
 
-No benchmark numbers are published yet. Measure the final Docker image on the evaluation machine with the
-starter kit's latency output before submission. The harness starts a fresh process for each interview and
-allows 10 minutes for `start` and `rank`, and 20 seconds for each other method. Do not infer per-method
-latency from a warm local Python process.
+## Local sample run
 
-Record the machine, image digest, candidate set, mode, repetitions, and median/p95 per method here after
-measurement. Keep raw harness latency artifacts outside the submission repo if they contain candidate data.
+One isolated class-mode harness run on candidate 01 in copilot mode reported:
+
+| Method | Mean seconds | Maximum seconds |
+| --- | ---: | ---: |
+| start | 13.866 | 13.866 |
+| suggest (3 calls) | 0.000105 | 0.000109 |
+| asked (3 calls) | 0.000095 | 0.000112 |
+| record (3 calls) | 0.1422 | 0.1510 |
+| notes (3 calls) | 0.000170 | 0.000264 |
+| report | 0.540 | 0.540 |
+
+No harness time-limit violations. A separate sampled parent-process working set peaked at 23.35 MB; this does not include a full process-tree peak. The environment was Windows 11, Python 3.15.0a7, 8 logical CPUs. No local language model is loaded; VRAM use is 0 MB.
+
+This is a local sample, not the organizer's Linux/T4 target. The twelve candidate/mode checks were run concurrently and are not used as isolated performance claims. Docker was not installed, so the Docker image and target-machine resource profile were not measured.
