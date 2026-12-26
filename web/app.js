@@ -36,6 +36,11 @@ let recordingBlobUrl = null;
 let recordingClockTimer = null;
 let recordingStartedAt = 0;
 
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
 function toast(msg) {
   const el = $("toast");
   el.textContent = msg;
@@ -266,38 +271,291 @@ async function refreshOverview() {
   renderCommandCenter();
 }
 
-function renderCandidatesView() {
-  const wrap = $("candidates-list");
-  if (!state.history.length) {
-    wrap.innerHTML = '<p class="view-sub">No saved candidates yet. Prepare an interview and click "Save to DB".</p>';
-    return;
-  }
-  wrap.innerHTML = "";
-  state.history.forEach((item) => {
-    const row = document.createElement("div");
-    row.className = "evidence-item";
-    row.style.cursor = "pointer";
-    row.innerHTML = `<strong>${item.candidate_id}</strong> <span class="pill">${item.verdict}</span><div class="view-sub">${item.repo_name} · ${item.created_at}</div>`;
-    row.addEventListener("click", () => {
-      state.selectedHistoryItem = item;
-      const claims = (item.brief?.projects || []).flatMap((p) => p.claims || []);
-      $("candidate-profile-detail").innerHTML = `
-        <h4>${item.candidate_id} (${item.repo_name})</h4>
-        <p class="view-sub">${item.brief?.summary || ""}</p>
-        <p><strong>Verdict:</strong> <span class="pill">${item.verdict}</span></p>
-        <h5>Extracted Claims (${claims.length})</h5>
-        ${claims.map((c) => `<div class="evidence-item">${c.claim} <span class="pill">${c.status}</span></div>`).join("") || "<p class='view-sub'>None</p>"}
-        <button class="btn btn-primary btn-sm" id="prof-open-report" type="button">View Full Report →</button>
-      `;
-      $("prof-open-report").addEventListener("click", () => {
-        state.lastReport = item.report;
-        showView("report");
-      });
-    });
-    wrap.appendChild(row);
+function bindCandidateResearchEvents() {
+  const search = $("candidate-search");
+  if (!search) return;
+  let timer = null;
+  search.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(renderCandidatesView, 140);
+  });
+  ["candidate-role-filter", "candidate-status-filter", "candidate-sort"].forEach((id) => {
+    $(id).addEventListener("change", renderCandidatesView);
   });
 }
+function candidateAnswerCount(item) {
+  return (item.transcript || []).filter((turn) => turn.speaker === "candidate").length;
+}
+function candidateSearchText(item) {
+  return [
+    item.candidate_id, item.repo_name, item.focus, item.job_description,
+    item.brief?.summary, JSON.stringify(item.brief?.projects || []),
+    JSON.stringify(item.transcript || []), JSON.stringify(item.report || {})
+  ].join(" ").toLocaleLowerCase();
+}
+function candidateHasEvidence(item) {
+  return (item.brief?.projects || []).some((project) =>
+    (project.claims || []).length || (project.statements || []).length
+  );
+}
+function candidateStatusMatch(item, filter) {
+  if (filter === "report") return !!item.report;
+  if (filter === "answers") return candidateAnswerCount(item) > 0;
+  if (filter === "evidence") return candidateHasEvidence(item);
+  return true;
+}
+function renderCandidatesView() {
+  const wrap = $("candidates-list");
+  const roleFilter = $("candidate-role-filter");
+  const term = ($("candidate-search")?.value || "").trim().toLocaleLowerCase();
+  const status = $("candidate-status-filter")?.value || "";
+  const sort = $("candidate-sort")?.value || "recent";
+  const roleValue = roleFilter?.value || "";
+  if (!state.history.length) {
+    wrap.replaceChildren();
+    const empty = document.createElement("p");
+    empty.className = "view-sub";
+    empty.textContent = "No saved candidates yet. Prepare and save an interview to build the research workspace.";
+    wrap.append(empty);
+    $("candidate-result-count").textContent = "0 records";
+    renderCandidateDetail(null);
+    renderCandidateGraph(null);
+    renderCandidateTopics(null);
+    return;
+  }
+  if (roleFilter) {
+    const roles = [...new Set(state.history.map((item) => String(item.job_description || "").trim()).filter(Boolean))];
+    roleFilter.replaceChildren();
+    const all = document.createElement("option");
+    all.value = "";
+    all.textContent = "All roles";
+    roleFilter.append(all);
+    roles.forEach((role) => {
+      const option = document.createElement("option");
+      option.value = role;
+      const label = role.split(/\r?\n/).find((line) => line.trim()) || role;
+      option.textContent = (label.length > 54 ? label.slice(0, 51) + "…" : label).replace(/^Role:\s*/i, "");
+      roleFilter.append(option);
+    });
+    roleFilter.value = roles.includes(roleValue) ? roleValue : "";
+  }
+  const records = state.history.filter((item) =>
+    (!roleFilter?.value || String(item.job_description || "").trim() === roleFilter.value) &&
+    (!term || candidateSearchText(item).includes(term)) &&
+    candidateStatusMatch(item, status)
+  );
+  records.sort((a,b) => {
+    if (sort === "name") return String(a.candidate_id).localeCompare(String(b.candidate_id));
+    if (sort === "answers") return candidateAnswerCount(b) - candidateAnswerCount(a);
+    return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+  });
+  $("candidate-result-count").textContent = records.length + (records.length === 1 ? " record" : " records");
+  wrap.replaceChildren();
+  if (!records.length) {
+    renderCandidateDetail(null);
+    renderCandidateGraph(null);
+    renderCandidateTopics(null);
+    const empty = document.createElement("p");
+    empty.className = "view-sub";
+    empty.textContent = "No saved records match these filters.";
+    wrap.append(empty);
+    return;
+  }
+  records.slice(0, 100).forEach((item) => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "research-record" + (state.selectedHistoryItem?.id === item.id ? " is-selected" : "");
+    const top = document.createElement("span");
+    top.className = "research-record-top";
+    const name = document.createElement("strong");
+    name.textContent = item.candidate_id || "Candidate";
+    const verdict = document.createElement("span");
+    verdict.className = "pill";
+    verdict.textContent = item.verdict || "Inconclusive";
+    top.append(name, verdict);
+    const meta = document.createElement("small");
+    meta.textContent = [item.focus || "General", item.repo_name || "No repository", item.created_at || ""].join(" · ");
+    const summary = document.createElement("small");
+    summary.textContent = candidateAnswerCount(item) + " candidate answer(s) · " + ((item.brief?.projects || []).length) + " project(s) · " + (item.report ? "report saved" : "no saved report");
+    row.append(top, meta, summary);
+    row.addEventListener("click", () => selectCandidateRecord(item));
+    wrap.append(row);
+  });
+  const selected = records.find((item) => item.id === state.selectedHistoryItem?.id) || records[0];
+  if (selected && selected.id !== state.selectedHistoryItem?.id) selectCandidateRecord(selected);
+}
+function selectCandidateRecord(item) {
+  state.selectedHistoryItem = item;
+  renderCandidatesView();
+  renderCandidateDetail(item);
+  renderCandidateGraph(item);
+  renderCandidateTopics(item);
+}
+function renderCandidateDetail(item) {
+  const target = $("candidate-profile-detail");
+  target.replaceChildren();
+  if (!item) {
+    const p = document.createElement("p");
+    p.className = "view-sub";
+    p.textContent = "Select a saved candidate record to inspect its evidence and interview.";
+    target.append(p);
+    return;
+  }
+  const title = document.createElement("h3");
+  title.textContent = item.candidate_id || "Candidate";
+  const meta = document.createElement("p");
+  meta.className = "view-sub";
+  meta.textContent = (item.focus || "General") + " · " + (item.repo_name || "No repository") + " · " + (item.created_at || "");
+  const summary = document.createElement("p");
+  summary.textContent = item.brief?.summary || "No evidence brief summary was saved.";
+  const verdict = document.createElement("p");
+  verdict.append(document.createTextNode("Assessment: "));
+  const pill = document.createElement("span");
+  pill.className = "pill";
+  pill.textContent = item.verdict || "Inconclusive";
+  verdict.append(pill);
+  target.append(title, meta, summary, verdict);
 
+  (item.brief?.projects || []).forEach((project, index) => {
+    const card = document.createElement("section");
+    card.className = "evidence-item candidate-project-detail";
+    card.id = "candidate-project-" + index;
+    const heading = document.createElement("h4");
+    heading.textContent = project.name || project.repo || "Project";
+    const overview = document.createElement("p");
+    overview.textContent = project.overview || "Project was included in the saved evidence brief.";
+    card.append(heading, overview);
+    (project.claims || []).forEach((claim) => {
+      const row = document.createElement("p");
+      row.className = "candidate-claim-row";
+      const status = document.createElement("span");
+      status.className = "pill";
+      status.textContent = claim.status || "unverified";
+      row.append(status, document.createTextNode(" " + (claim.claim || "")));
+      card.append(row);
+    });
+    target.append(card);
+  });
+
+  if (item.session_notes) {
+    const notes = document.createElement("details");
+    notes.className = "candidate-notes";
+    const summaryNode = document.createElement("summary");
+    summaryNode.textContent = "Saved interviewer notes";
+    const body = document.createElement("p");
+    body.textContent = item.session_notes;
+    notes.append(summaryNode, body);
+    target.append(notes);
+  }
+  const actions = document.createElement("div");
+  actions.className = "candidate-profile-actions";
+  const reportButton = document.createElement("button");
+  reportButton.type = "button";
+  reportButton.className = "btn btn-primary btn-sm";
+  reportButton.textContent = "Open completed review →";
+  reportButton.disabled = !item.report;
+  reportButton.addEventListener("click", () => {
+    state.lastReport = item.report;
+    showView("report");
+  });
+  const evidenceButton = document.createElement("button");
+  evidenceButton.type = "button";
+  evidenceButton.className = "btn btn-secondary btn-sm";
+  evidenceButton.textContent = "Inspect evidence";
+  evidenceButton.addEventListener("click", () => showView("evidence"));
+  actions.append(reportButton, evidenceButton);
+  target.append(actions);
+}
+function renderCandidateGraph(item) {
+  const target = $("candidate-graph");
+  target.replaceChildren();
+  if (!item) {
+    const p = document.createElement("p");
+    p.className = "view-sub";
+    p.textContent = "Select a saved candidate to view its project and interview relationships.";
+    target.append(p);
+    return;
+  }
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 760 320");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Relationships recorded for " + (item.candidate_id || "candidate"));
+  const nodes = [{type:"candidate",label:item.candidate_id || "Candidate",x:380,y:160}];
+  const projects = (item.brief?.projects || []).slice(0,5);
+  projects.forEach((project,index) => nodes.push({
+    type:"project",label:project.name || project.repo || "Project " + (index+1),
+    x:125 + (index%3)*255,y:index<3?58:262,projectIndex:index
+  }));
+  if (item.repo_name) nodes.push({type:"repository",label:item.repo_name,x:125,y:160});
+  const evidenceCount = (item.brief?.projects || []).reduce((sum,project)=>sum+(project.claims||[]).length+(project.statements||[]).length,0);
+  if (evidenceCount) nodes.push({type:"evidence",label:evidenceCount+" evidence items",x:635,y:160});
+  if ((item.transcript || []).length) nodes.push({type:"interview",label:(item.transcript||[]).length+" transcript turns",x:635,y:58});
+  if (item.report) nodes.push({type:"report",label:"Saved review",x:635,y:262});
+  nodes.slice(1).forEach((node) => {
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1","380"); line.setAttribute("y1","160");
+    line.setAttribute("x2",String(node.x)); line.setAttribute("y2",String(node.y));
+    line.setAttribute("class","research-graph-link");
+    svg.append(line);
+  });
+  nodes.forEach((node) => {
+    const group = document.createElementNS("http://www.w3.org/2000/svg","g");
+    group.setAttribute("class","research-graph-node type-"+node.type);
+    group.setAttribute("tabindex","0");
+    group.setAttribute("role","button");
+    group.setAttribute("aria-label",node.type+": "+node.label);
+    const circle = document.createElementNS("http://www.w3.org/2000/svg","circle");
+    circle.setAttribute("cx",String(node.x)); circle.setAttribute("cy",String(node.y));
+    circle.setAttribute("r",node.type==="candidate"?"34":"25");
+    const text = document.createElementNS("http://www.w3.org/2000/svg","text");
+    text.setAttribute("x",String(node.x)); text.setAttribute("y",String(node.y+42));
+    text.textContent = node.label.length > 30 ? node.label.slice(0,27)+"…" : node.label;
+    group.append(circle,text);
+    if(node.projectIndex !== undefined){
+      group.addEventListener("click",()=>document.getElementById("candidate-project-"+node.projectIndex)?.scrollIntoView({behavior:"smooth",block:"center"}));
+    } else if(node.type==="evidence" || node.type==="repository"){
+      group.addEventListener("click",()=>showView("evidence"));
+    } else if(node.type==="report"){
+      group.addEventListener("click",()=>{state.lastReport=item.report;showView("report");});
+    } else if(node.type==="interview"){
+      group.addEventListener("click",()=>showView("workspace"));
+    } else {
+      group.addEventListener("click",()=>document.getElementById("candidate-profile-detail")?.scrollIntoView({behavior:"smooth",block:"start"}));
+    }
+    group.addEventListener("keydown",(event)=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();group.dispatchEvent(new MouseEvent("click",{bubbles:true}));}});
+    svg.append(group);
+  });
+  target.append(svg);
+}
+function renderCandidateTopics(item) {
+  const target = $("candidate-topics");
+  target.replaceChildren();
+  if (!item) {
+    const p=document.createElement("p");p.className="view-sub";p.textContent="Select a saved candidate to inspect recurring terms.";target.append(p);return;
+  }
+  const source=[
+    ...(item.brief?.projects||[]).flatMap((project)=>[project.name,project.overview,...(project.claims||[]).map((claim)=>claim.claim)]),
+    ...(item.transcript||[]).map((turn)=>turn.text)
+  ].filter(Boolean).join(" ").toLocaleLowerCase();
+  const stop=new Set("about above after again against also among another answer answers because been being both could from have here into just more most other should than that their there these they this those through under until what when where which while with would your candidate interviewer project tell explain describe".split(" "));
+  const counts=new Map();
+  for(const word of source.match(/[a-z][a-z0-9+#.-]{2,}/g)||[]){
+    if(stop.has(word)||/^\d+$/.test(word))continue;
+    counts.set(word,(counts.get(word)||0)+1);
+  }
+  const top=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,28);
+  if(!top.length){const p=document.createElement("p");p.className="view-sub";p.textContent="No project or transcript terms were saved for this record.";target.append(p);return;}
+  const max=top[0][1];
+  top.forEach(([word,count])=>{
+    const button=document.createElement("button");
+    button.type="button";button.className="topic-chip";
+    button.style.setProperty("--topic-size",String(11+Math.round((count/max)*10))+"px");
+    button.title=count+" occurrence(s) in saved text. Frequency is not proficiency.";
+    button.textContent=word+" · "+count;
+    button.addEventListener("click",()=>{ $("candidate-search").value=word; renderCandidatesView(); });
+    target.append(button);
+  });
+}
 function renderEvidenceView() {
   const claimsWrap = $("ev-claims-list");
   const factsWrap = $("ev-repo-facts");
@@ -316,7 +574,7 @@ function renderEvidenceView() {
       const code = (c.evidence || []).find((e) => e.type === "code");
       const div = document.createElement("div");
       div.className = "evidence-item";
-      div.innerHTML = `<div>${c.claim}</div><div style="margin-top:6px;"><span class="pill">${c.status}</span> ${code ? `<code>${code.repo}/${code.path}:${code.start_line}</code>` : ""}</div>`;
+      div.innerHTML = `<div>${escapeHtml(c.claim)}</div><div style="margin-top:6px;"><span class="pill">${escapeHtml(c.status)}</span> ${code ? `<code>${escapeHtml(code.repo)}/${escapeHtml(code.path)}:${escapeHtml(code.start_line)}</code>` : ""}</div>`;
       claimsWrap.appendChild(div);
     }
     for (const st of proj.statements || []) {
@@ -329,7 +587,7 @@ function renderEvidenceView() {
   if (gh && gh.available) {
     const div = document.createElement("div");
     div.className = "evidence-item";
-    div.innerHTML = `<strong>GitHub Public API:</strong> ${gh.full_name} · ★ ${gh.stars ?? 0} · Language: ${gh.language || "N/A"}`;
+    div.innerHTML = `<strong>GitHub Public API:</strong> ${escapeHtml(gh.full_name)} · ★ ${escapeHtml(gh.stars ?? 0)} · Language: ${escapeHtml(gh.language || "N/A")}`;
     factsWrap.appendChild(div);
   }
 }
@@ -342,11 +600,11 @@ function renderHistoryView() {
   }
   const rows = state.history.map((it) => `
     <tr>
-      <td><strong>${it.candidate_id}</strong></td>
-      <td>${it.repo_name}</td>
-      <td>${it.mode}</td>
-      <td><span class="pill">${it.verdict}</span></td>
-      <td>${it.created_at}</td>
+      <td><strong>${escapeHtml(it.candidate_id)}</strong></td>
+      <td>${escapeHtml(it.repo_name)}</td>
+      <td>${escapeHtml(it.mode)}</td>
+      <td><span class="pill">${escapeHtml(it.verdict)}</span></td>
+      <td>${escapeHtml(it.created_at)}</td>
       <td>
         <button class="btn btn-secondary btn-sm" data-open-rep="${it.id}">Report</button>
         <button class="btn btn-ghost btn-sm" data-del-rep="${it.id}">Delete</button>
@@ -362,6 +620,8 @@ function renderHistoryView() {
   });
   wrap.querySelectorAll("[data-del-rep]").forEach((b) => {
     b.addEventListener("click", async () => {
+      const found = state.history.find((x) => x.id === Number(b.dataset.delRep));
+      if (!window.confirm("Delete the saved interview for " + (found?.candidate_id || "this candidate") + "? This cannot be undone from Probe AI.")) return;
       await api("delete-session", { id: Number(b.dataset.delRep) });
       toast("Session deleted.");
       await loadHistory();
@@ -380,14 +640,14 @@ async function renderReportView() {
     wrap.innerHTML = '<p class="view-sub">No report available yet. Start an interview or pick one from History.</p>';
     return;
   }
-  const skills = Object.entries(r.skills || {}).map(([k, v]) => `<li><strong>${k}:</strong> Level ${v.level ?? "Not assessed"}</li>`).join("");
-  const fits = (r.job_fit || []).map((f) => `<li>${f.requirement} — <strong>Level ${f.level ?? "Not assessed"}</strong></li>`).join("");
-  const heur = (r.heuristics || []).map((h) => `<tr><td>${h.name}</td><td>${h.threshold}</td><td>${h.verdict}</td><td><code>${h.source}</code></td></tr>`).join("");
+  const skills = Object.entries(r.skills || {}).map(([k, v]) => `<li><strong>${escapeHtml(k)}:</strong> Level ${escapeHtml(v.level ?? "Not assessed")}</li>`).join("");
+  const fits = (r.job_fit || []).map((f) => `<li>${escapeHtml(f.requirement)} — <strong>Level ${escapeHtml(f.level ?? "Not assessed")}</strong></li>`).join("");
+  const heur = (r.heuristics || []).map((h) => `<tr><td>${escapeHtml(h.name)}</td><td>${escapeHtml(h.threshold)}</td><td>${escapeHtml(h.verdict)}</td><td><code>${escapeHtml(h.source)}</code></td></tr>`).join("");
   wrap.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <h3>Verdict: <span class="pill dark">${r.verdict}</span></h3>
+      <h3>Verdict: <span class="pill dark">${escapeHtml(r.verdict)}</span></h3>
     </div>
-    <p>${r.summary || ""}</p>
+    <p>${escapeHtml(r.summary || "")}</p>
     <div class="grid-2" style="margin:16px 0;">
       <div class="card"><h4>Skills</h4><ul>${skills}</ul></div>
       <div class="card"><h4>Job Fit</h4><ul>${fits || "<li>No requirements parsed</li>"}</ul></div>
@@ -537,6 +797,7 @@ function renderCommandCenter() {
   live.querySelector("span").textContent = state.active ? "Interview in progress" : (items.length ? "Saved workspace data" : "Awaiting candidate");
 
   renderAssistantContext();
+  renderPipelineOverview(items);
   renderActivityChart(items);
   renderRecentCandidates(items);
 }
@@ -604,6 +865,58 @@ function setPenguinDrawerOpen(open) {
   if (!drawer || !toggle) return;
   drawer.classList.toggle("hidden", !open);
   toggle.setAttribute("aria-expanded", String(open));
+}
+function renderPipelineOverview(items) {
+  const unique = new Map();
+  for (const item of items || []) {
+    const key = String(item.candidate_id || "Candidate").trim().toLocaleLowerCase();
+    const previous = unique.get(key);
+    if (!previous || String(item.created_at || "") > String(previous.created_at || "")) unique.set(key, item);
+  }
+  const records = [...unique.values()];
+  const total = records.length;
+  const counts = {
+    profiles: total,
+    evidence: records.filter(candidateHasEvidence).length,
+    answers: records.filter((item) => candidateAnswerCount(item) > 0).length,
+    report: records.filter((item) => !!item.report).length,
+  };
+  $("ov-pipeline-total").textContent = total + (total === 1 ? " profile" : " profiles");
+  $("ov-pipeline-center").textContent = String(total);
+  $("ov-pipeline-rings").setAttribute("aria-label",
+    "Candidate pipeline: " + counts.profiles + " saved profiles, " + counts.evidence + " with project evidence, " + counts.answers + " with answers, " + counts.report + " with reports.");
+  const svg = $("ov-pipeline-rings");
+  for (const [stage, radius] of Object.entries({profiles:55,evidence:43,answers:31,report:19})) {
+    const ring = svg.querySelector('[data-stage="' + stage + '"]');
+    const length = 2 * Math.PI * radius;
+    const value = total ? length * counts[stage] / total : 0;
+    ring.style.strokeDasharray = value + " " + Math.max(0, length - value);
+  }
+  const legend = $("ov-pipeline-legend");
+  legend.replaceChildren();
+  const labels = [
+    ["profiles","Saved profiles"],["evidence","Evidence present"],["answers","Answers recorded"],["report","Reports saved"]
+  ];
+  labels.forEach(([stage,label]) => {
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="pipeline-stage";
+    button.dataset.pipelineStage=stage;
+    const swatch=document.createElement("i");
+    swatch.className="pipeline-swatch stage-"+stage;
+    const text=document.createElement("span");
+    text.textContent=label;
+    const value=document.createElement("strong");
+    value.textContent=String(counts[stage]);
+    button.append(swatch,text,value);
+    button.addEventListener("click",()=>{
+      showView("candidates");
+      const filter=$("candidate-status-filter");
+      if(filter) filter.value=stage==="profiles"?"":stage;
+      renderCandidatesView();
+    });
+    legend.append(button);
+  });
 }
 function renderActivityChart(items) {
   const target = $("ov-week-chart");
@@ -680,7 +993,7 @@ function renderGlobalSearch() {
     results.classList.add("hidden");
     return;
   }
-  const matches = state.history.filter((item) => [item.candidate_id, item.repo_name, item.focus, item.job_description].some((value) => String(value || "").toLocaleLowerCase().includes(query))).slice(0, 8);
+  const matches = state.history.filter((item) => candidateSearchText(item).includes(query)).slice(0, 8);
   results.classList.remove("hidden");
   if (!matches.length) {
     const empty = document.createElement("div");
@@ -706,7 +1019,7 @@ function renderGlobalSearch() {
       state.candidateId = item.candidate_id || "Candidate";
       state.focus = item.focus || "project";
       $("global-search-results").classList.add("hidden");
-      showView("report");
+      showView("candidates");
     });
     results.append(result);
   });
@@ -786,6 +1099,7 @@ async function initPenguins() {
 
 function bindEvents() {
   bindCommandCenterEvents();
+  bindCandidateResearchEvents();
   $("cta-get-started").addEventListener("click", () => showView("setup"));
   $("cta-explore").addEventListener("click", () => showView("overview"));
   $("btn-back-3d").addEventListener("click", () => showView("overview"));
