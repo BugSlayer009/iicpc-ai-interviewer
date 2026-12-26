@@ -24,7 +24,7 @@ def make_start(mode="copilot"):
         paths[name] = os.path.join(folder, name)
         with open(paths[name], "w", encoding="utf-8") as handle:
             handle.write(text)
-    repo, _sha = make_repo({"README.md": "# demo\n- [ ] Redis cache\n"})
+    repo, _sha = make_repo({"README.md": "# demo\n- [ ] Demo Redis cache\n"})
     return {
         "resume": {"pdf_path": os.path.join(folder, "resume.pdf"), "text_path": paths["resume.txt"]},
         "repos": [{"name": "demo-app", "url": "https://forge.example/ada/demo-app", "path": repo}],
@@ -59,10 +59,11 @@ class BaselineTest(unittest.TestCase):
         c = Copilot()
         c.start(**make_start())
         rows = {item["name"]: item for item in c.report()["heuristics"]}
-        self.assertEqual(set(rows), {"Answer detail rubric", "Claim text overlap",
+        self.assertEqual(set(rows), {"Answer source overlap", "Claim text overlap",
                                      "Bulk commit concentration", "Resume-period timing",
                                      "Harness ranking points"})
         self.assertIn("3 or more", rows["Claim text overlap"]["threshold"])
+        self.assertIn("3 distinct", rows["Answer source overlap"]["threshold"])
         self.assertTrue(all(item["source"] for item in rows.values()))
 
     def test_full_interview_flow_and_stop_after_the_planned_questions(self):
@@ -81,6 +82,39 @@ class BaselineTest(unittest.TestCase):
             asked.append(s["question"])
         self.assertEqual(len(asked), len(set(asked)))
         self.assertEqual(c.suggest()["question"], None)
+
+    def test_suggestions_are_anchored_to_real_repository_evidence(self):
+        c = Copilot()
+        c.start(**make_start())
+        suggestion = c.suggest()
+        self.assertTrue(suggestion["evidence"])
+        self.assertTrue(any(item["type"] in ("code", "commit") for item in suggestion["evidence"]))
+        c.asked(suggestion["question"])
+        self.assertEqual(c._asked[1]["area"], suggestion["area"])
+
+    def test_generic_answer_does_not_create_an_evidence_backed_skill_level(self):
+        c = Copilot()
+        c.start(**make_start())
+        suggestion = c.suggest()
+        c.asked(suggestion["question"])
+        feedback = c.record("Placeholder answer says how why and next; it mentions nothing from the project.")
+        self.assertIn("no matching repository evidence", feedback["assessment"])
+        self.assertTrue(all(e["type"] == "answer" for e in feedback.get("evidence", [])))
+        self.assertIsNone(c.report()["skills"]["ownership"]["level"])
+        self.assertEqual(c.notes()["verified"], [])
+
+    def test_answer_with_a_real_source_match_carries_both_citations(self):
+        c = Copilot()
+        c.start(**make_start())
+        suggestion = c.suggest()
+        c.asked(suggestion["question"])
+        feedback = c.record("Demo Redis cach function returns values in the project.")
+        self.assertEqual({e["type"] for e in feedback["evidence"]}, {"code", "answer"})
+        self.assertEqual(c.report()["skills"]["ownership"]["level"], 2)
+        self.assertTrue(c.notes()["verified"])
+
+    def test_reason_words_alone_do_not_award_level_three(self):
+        self.assertEqual(Copilot._answer_level("because cost"), 1)
 
     def test_same_input_gives_identical_replies(self):
         start = make_start()
@@ -101,6 +135,18 @@ class BaselineTest(unittest.TestCase):
         ranking = Copilot().rank({"path": "x"}, [{"candidate": "candidate_03", "report": {}},
                                                  {"candidate": "candidate_01", "report": {}}])["ranking"]
         self.assertEqual([r["candidate"] for r in ranking], ["candidate_01", "candidate_03"])
+
+    def test_rank_places_inconclusive_above_not_author_and_ignores_input_order(self):
+        rows = [
+            {"candidate": "candidate_03", "report": {"verdict": "Not Author"}},
+            {"candidate": "candidate_01", "report": {"verdict": "Inconclusive"}},
+            {"candidate": "candidate_02", "report": {"verdict": "Author", "evidence": [{"type": "commit", "repo": "r", "commit": "a"}]}}
+        ]
+        copilot = Copilot()
+        first = copilot.rank({}, rows)["ranking"]
+        second = copilot.rank({}, list(reversed(rows)))["ranking"]
+        self.assertEqual(first, second)
+        self.assertEqual([r["candidate"] for r in first], ["candidate_02", "candidate_01", "candidate_03"])
 
 
 if __name__ == "__main__":
