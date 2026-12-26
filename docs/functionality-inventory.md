@@ -60,3 +60,10 @@ This inventory records behavior found in the current repository. It separates wo
 - Microphone, camera and browser speech behavior depend on browser support and permission. The page must be opened through the local launcher at `127.0.0.1`.
 - Recording data exists only in browser memory until the interviewer downloads it. Closing or refreshing the page can discard an un-downloaded recording.
 - The app is a local single-user tool. It is not ready to expose to a network or use as a multi-tenant HR system.
+
+
+## Core evaluator audit
+
+The current evaluator now emits source-cited questions based on verified resume/code claims or real commits, keeps job-fit prompts tied to the supplied role, caps answer input, and requires a tracked code-line match before it assigns a non-null skill level. Small spelling differences are tolerated through character 3-gram matching. Explicit unchecked TODO items can contradict a matching resume claim only when no implementation source matches.
+
+See the [function inventory](function-inventory.md), [requirements traceability](requirements-traceability.md), and [test results](test-results.md). The traceability record lists the remaining partial and missing requirements; this repository is not yet a complete submission against the build guide.
